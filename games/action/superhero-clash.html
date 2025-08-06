@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦸 Superhero Clash</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            width: 900px;
+            height: 600px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 100%);
+            border: 3px solid #000;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        .hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #fff;
+            font-weight: bold;
+            z-index: 100;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+        }
+
+        .health-bar {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 200px;
+            height: 20px;
+            background: rgba(255,255,255,0.3);
+            border: 2px solid #fff;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(to right, #ff0000, #ffff00, #00ff00);
+            transition: width 0.3s ease;
+            width: 100%;
+        }
+
+        .powers-hud {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 10px;
+            color: white;
+            font-size: 12px;
+            min-width: 200px;
+        }
+
+        .powers-hud h4 {
+            margin-bottom: 8px;
+            color: #FFD700;
+        }
+
+        .power-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .upgrades-hud {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 10px;
+            color: white;
+            font-size: 12px;
+            min-width: 150px;
+        }
+
+        .upgrades-hud h4 {
+            margin-bottom: 8px;
+            color: #00FFFF;
+        }
+
+        .hero {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: #FF4444;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            transition: all 0.1s ease;
+            box-shadow: 0 0 10px rgba(255,68,68,0.6);
+        }
+
+        .hero::before {
+            content: '🦸';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+        }
+
+        .hero.invincible {
+            animation: invincible-glow 0.2s infinite alternate;
+        }
+
+        @keyframes invincible-glow {
+            0% { box-shadow: 0 0 20px #FFD700; }
+            100% { box-shadow: 0 0 30px #FFA500; }
+        }
+
+        .hero.speed-boost {
+            box-shadow: 0 0 15px #00FFFF;
+        }
+
+        .villain {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: #8B0000;
+            border-radius: 50%;
+            border: 2px solid #000;
+            box-shadow: 0 0 8px rgba(139,0,0,0.6);
+        }
+
+        .villain::before {
+            content: '👹';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 20px;
+        }
+
+        .laser {
+            position: absolute;
+            width: 4px;
+            height: 15px;
+            background: linear-gradient(to bottom, #00ffff, #0080ff);
+            border-radius: 2px;
+            box-shadow: 0 0 6px #00ffff;
+        }
+
+        .laser.upgraded {
+            width: 6px;
+            height: 20px;
+            box-shadow: 0 0 12px #ffff00;
+            background: linear-gradient(to bottom, #ffff00, #ff8800);
+        }
+
+        .laser.multi-shot {
+            background: linear-gradient(to bottom, #ff00ff, #8800ff);
+            box-shadow: 0 0 8px #ff00ff;
+        }
+
+        .villain-shot {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #ff0000;
+            border-radius: 50%;
+            box-shadow: 0 0 4px #ff0000;
+        }
+
+        .explosion {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffff00, #ff8800, #ff0000);
+            animation: explode 0.5s ease-out forwards;
+        }
+
+        @keyframes explode {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .power-up {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            border: 2px solid #FFA500;
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .power-up.health {
+            background: #00FF00;
+            border-color: #008000;
+        }
+
+        .power-up.health::before {
+            content: '❤️';
+        }
+
+        .power-up.speed {
+            background: #00FFFF;
+            border-color: #0080FF;
+        }
+
+        .power-up.speed::before {
+            content: '⚡';
+        }
+
+        .power-up.shield {
+            background: #4169E1;
+            border-color: #000080;
+        }
+
+        .power-up.shield::before {
+            content: '🛡️';
+        }
+
+        .power-up.multi-shot {
+            background: #FF00FF;
+            border-color: #8B008B;
+        }
+
+        .power-up.multi-shot::before {
+            content: '🔥';
+        }
+
+        .power-up.damage {
+            background: #FFD700;
+            border-color: #FF8C00;
+        }
+
+        .power-up.damage::before {
+            content: '⭐';
+        }
+
+        .power-up.super-blast {
+            background: #FF4500;
+            border-color: #DC143C;
+        }
+
+        .power-up.super-blast::before {
+            content: '💥';
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .shield-effect {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 3px solid #4169E1;
+            border-radius: 50%;
+            background: radial-gradient(circle, transparent 70%, rgba(65,105,225,0.3) 100%);
+            animation: shield-pulse 1s infinite;
+            pointer-events: none;
+        }
+
+        @keyframes shield-pulse {
+            0%, 100% { opacity: 0.7; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        .super-laser {
+            position: absolute;
+            width: 20px;
+            height: 60px;
+            background: radial-gradient(ellipse, #FFD700, #FF4500);
+            border-radius: 10px;
+            box-shadow: 0 0 20px #FFD700;
+            animation: super-laser-glow 0.1s infinite alternate;
+        }
+
+        @keyframes super-laser-glow {
+            0% { box-shadow: 0 0 20px #FFD700; }
+            100% { box-shadow: 0 0 30px #FF4500; }
+        }
+
+        .menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 200;
+        }
+
+        .menu h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            background: linear-gradient(45deg, #FF4444, #FFD700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .menu button {
+            font-size: 1.5rem;
+            padding: 15px 30px;
+            margin: 10px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(45deg, #FF4444, #FF6666);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255,68,68,0.3);
+        }
+
+        .menu button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255,68,68,0.4);
+            background: linear-gradient(45deg, #FF6666, #FF4444);
+        }
+
+        .controls {
+            margin-top: 20px;
+            text-align: center;
+            opacity: 0.8;
+        }
+
+        .floating-text {
+            position: absolute;
+            font-weight: bold;
+            font-size: 20px;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+        }
+
+        .cloud {
+            position: absolute;
+            background: rgba(255,255,255,0.8);
+            border-radius: 50px;
+            opacity: 0.6;
+            animation: drift 8s linear infinite;
+        }
+
+        @keyframes drift {
+            from { transform: translateX(-100px); }
+            to { transform: translateX(1000px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="menu" id="menu">
+            <h1>🦸 SUPERHERO CLASH</h1>
+            <p style="font-size: 1.2rem; margin-bottom: 30px;">Save the city from villain invasion!</p>
+            <button onclick="startGame()">START MISSION</button>
+            <button onclick="showControls()">CONTROLS</button>
+            <div class="controls" id="controls" style="display: none;">
+                <p><strong>WASD</strong> - Move & Fly</p>
+                <p><strong>SPACE</strong> - Laser Blast</p>
+                <p><strong>Q</strong> - Super Blast (when available)</p>
+                <p><strong>Power-ups:</strong></p>
+                <p>❤️ Health • ⚡ Speed • 🛡️ Shield • 🔥 Multi-Shot • ⭐ Damage • 💥 Super Blast</p>
+                <br>
+                <button onclick="hideControls()">BACK</button>
+            </div>
+        </div>
+
+        <div class="hud" id="hud" style="display: none;">
+            <div>Score: <span id="score">0</span></div>
+            <div>Level: <span id="level">1</span></div>
+            <div>Villains: <span id="villainCount">0</span></div>
+        </div>
+
+        <div class="health-bar" id="healthBar" style="display: none;">
+            <div class="health-fill" id="healthFill"></div>
+        </div>
+
+        <div class="powers-hud" id="powersHud" style="display: none;">
+            <h4>🔥 Active Powers</h4>
+            <div id="activePowers"></div>
+        </div>
+
+        <div class="upgrades-hud" id="upgradesHud" style="display: none;">
+            <h4>⭐ Upgrades</h4>
+            <div id="upgradesList"></div>
+        </div>
+    </div>
+
+    <script>
+        class SuperheroClash {
+            constructor() {
+                this.gameContainer = document.getElementById('gameContainer');
+                this.menu = document.getElementById('menu');
+                this.hud = document.getElementById('hud');
+                this.healthBar = document.getElementById('healthBar');
+                this.powersHud = document.getElementById('powersHud');
+                this.upgradesHud = document.getElementById('upgradesHud');
+                
+                this.gameState = 'menu';
+                this.score = 0;
+                this.level = 1;
+                this.health = 100;
+                
+                this.hero = null;
+                this.villains = [];
+                this.lasers = [];
+                this.villainShots = [];
+                this.powerUps = [];
+                this.explosions = [];
+                this.shields = [];
+                
+                this.keys = {};
+                this.lastVillainSpawn = 0;
+                this.lastPowerUpSpawn = 0;
+                this.villainSpawnRate = 2000;
+                this.powerUpSpawnRate = 4000;
+                
+                // Power-up system
+                this.activePowers = {};
+                this.upgrades = {
+                    damage: 0,
+                    speed: 0,
+                    fireRate: 0,
+                    health: 0
+                };
+                this.superBlastCharges = 0;
+                this.multiShotActive = false;
+                this.lastSuperBlast = 0;
+                
+                this.setupEventListeners();
+                this.createClouds();
+            }
+            
+            setupEventListeners() {
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key.toLowerCase()] = true;
+                    
+                    if (e.key === ' ') {
+                        e.preventDefault();
+                        this.shootLaser();
+                    }
+                    
+                    if (e.key.toLowerCase() === 'q') {
+                        e.preventDefault();
+                        this.activateSuperBlast();
+                    }
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.key.toLowerCase()] = false;
+                });
+            }
+            
+            createClouds() {
+                for (let i = 0; i < 3; i++) {
+                    setTimeout(() => {
+                        const cloud = document.createElement('div');
+                        cloud.className = 'cloud';
+                        cloud.style.width = Math.random() * 60 + 40 + 'px';
+                        cloud.style.height = Math.random() * 30 + 20 + 'px';
+                        cloud.style.top = Math.random() * 200 + 50 + 'px';
+                        cloud.style.left = '-100px';
+                        this.gameContainer.appendChild(cloud);
+                        
+                        setTimeout(() => {
+                            if (cloud.parentNode) cloud.remove();
+                        }, 8000);
+                    }, i * 2000);
+                }
+            }
+            
+            startGame() {
+                this.menu.style.display = 'none';
+                this.hud.style.display = 'block';
+                this.healthBar.style.display = 'block';
+                this.powersHud.style.display = 'block';
+                this.upgradesHud.style.display = 'block';
+                this.gameState = 'playing';
+                
+                this.createHero();
+                this.gameLoop();
+                this.updateDisplay();
+                this.updatePowersDisplay();
+                this.updateUpgradesDisplay();
+                
+                setInterval(() => this.createClouds(), 6000);
+                setInterval(() => this.updatePowerTimers(), 100);
+            }
+            
+            createHero() {
+                this.hero = {
+                    x: 450,
+                    y: 500,
+                    element: document.createElement('div')
+                };
+                
+                this.hero.element.className = 'hero';
+                this.hero.element.style.left = this.hero.x + 'px';
+                this.hero.element.style.top = this.hero.y + 'px';
+                this.gameContainer.appendChild(this.hero.element);
+            }
+            
+            gameLoop() {
+                if (this.gameState !== 'playing') return;
+                
+                this.handleInput();
+                this.updateVillains();
+                this.updateLasers();
+                this.updateVillainShots();
+                this.updatePowerUps();
+                this.updateShields();
+                this.checkCollisions();
+                this.spawnEnemies();
+                this.spawnPowerUps();
+                this.updateExplosions();
+                
+                requestAnimationFrame(() => this.gameLoop());
+            }
+            
+            handleInput() {
+                const baseSpeed = 5;
+                const speedMultiplier = this.activePowers.speed ? 2 : 1;
+                const speed = baseSpeed * speedMultiplier * (1 + this.upgrades.speed * 0.2);
+                
+                if (this.keys['w'] && this.hero.y > 0) {
+                    this.hero.y -= speed;
+                }
+                if (this.keys['s'] && this.hero.y < 560) {
+                    this.hero.y += speed;
+                }
+                if (this.keys['a'] && this.hero.x > 0) {
+                    this.hero.x -= speed;
+                }
+                if (this.keys['d'] && this.hero.x < 860) {
+                    this.hero.x += speed;
+                }
+                
+                this.hero.element.style.left = this.hero.x + 'px';
+                this.hero.element.style.top = this.hero.y + 'px';
+                
+                // Update hero visual effects
+                this.hero.element.className = 'hero';
+                if (this.activePowers.invincible) this.hero.element.classList.add('invincible');
+                if (this.activePowers.speed) this.hero.element.classList.add('speed-boost');
+            }
+            
+            shootLaser() {
+                if (this.gameState !== 'playing') return;
+                
+                const fireRate = 300 - (this.upgrades.fireRate * 50);
+                if (Date.now() - this.lastSuperBlast < fireRate) return;
+                this.lastSuperBlast = Date.now();
+                
+                if (this.multiShotActive && this.activePowers.multiShot) {
+                    // Fire 3 lasers in spread pattern
+                    for (let i = -1; i <= 1; i++) {
+                        const laser = {
+                            x: this.hero.x + 18 + (i * 15),
+                            y: this.hero.y,
+                            speedX: i * 2,
+                            speedY: -8,
+                            element: document.createElement('div')
+                        };
+                        
+                        laser.element.className = 'laser multi-shot';
+                        laser.element.style.left = laser.x + 'px';
+                        laser.element.style.top = laser.y + 'px';
+                        this.gameContainer.appendChild(laser.element);
+                        this.lasers.push(laser);
+                    }
+                } else {
+                    // Regular laser
+                    const laser = {
+                        x: this.hero.x + 18,
+                        y: this.hero.y,
+                        speedX: 0,
+                        speedY: -8,
+                        element: document.createElement('div')
+                    };
+                    
+                    laser.element.className = this.upgrades.damage > 0 ? 'laser upgraded' : 'laser';
+                    laser.element.style.left = laser.x + 'px';
+                    laser.element.style.top = laser.y + 'px';
+                    this.gameContainer.appendChild(laser.element);
+                    this.lasers.push(laser);
+                }
+            }
+            
+            activateSuperBlast() {
+                if (this.superBlastCharges > 0) {
+                    this.superBlastCharges--;
+                    
+                    // Create powerful blast
+                    const blast = {
+                        x: this.hero.x + 10,
+                        y: this.hero.y,
+                        speedX: 0,
+                        speedY: -12,
+                        superBlast: true,
+                        element: document.createElement('div')
+                    };
+                    
+                    blast.element.className = 'super-laser';
+                    blast.element.style.left = blast.x + 'px';
+                    blast.element.style.top = blast.y + 'px';
+                    this.gameContainer.appendChild(blast.element);
+                    this.lasers.push(blast);
+                    
+                    this.showFloatingText('SUPER BLAST!', this.hero.x, this.hero.y - 30);
+                    this.updatePowersDisplay();
+                }
+            }
+            
+            spawnEnemies() {
+                const now = Date.now();
+                if (now - this.lastVillainSpawn > this.villainSpawnRate) {
+                    this.createVillain();
+                    this.lastVillainSpawn = now;
+                    
+                    if (this.villainSpawnRate > 800) {
+                        this.villainSpawnRate -= 30;
+                    }
+                }
+            }
+            
+            createVillain() {
+                const villain = {
+                    x: Math.random() * 850,
+                    y: -40,
+                    speedX: (Math.random() - 0.5) * 2,
+                    speedY: Math.random() * 2 + 1,
+                    lastShot: 0,
+                    element: document.createElement('div')
+                };
+                
+                villain.element.className = 'villain';
+                villain.element.style.left = villain.x + 'px';
+                villain.element.style.top = villain.y + 'px';
+                this.gameContainer.appendChild(villain.element);
+                this.villains.push(villain);
+            }
+            
+            spawnPowerUps() {
+                const now = Date.now();
+                if (now - this.lastPowerUpSpawn > this.powerUpSpawnRate) {
+                    this.createPowerUp();
+                    this.lastPowerUpSpawn = now;
+                }
+            }
+            
+            createPowerUp() {
+                const powerUpTypes = ['health', 'speed', 'shield', 'multi-shot', 'damage', 'super-blast'];
+                const type = powerUpTypes[Math.floor(Math.random() * powerUpTypes.length)];
+                
+                const powerUp = {
+                    x: Math.random() * 850,
+                    y: Math.random() * 300 + 100,
+                    type: type,
+                    element: document.createElement('div')
+                };
+                
+                powerUp.element.className = `power-up ${type}`;
+                powerUp.element.style.left = powerUp.x + 'px';
+                powerUp.element.style.top = powerUp.y + 'px';
+                this.gameContainer.appendChild(powerUp.element);
+                this.powerUps.push(powerUp);
+                
+                setTimeout(() => {
+                    const index = this.powerUps.indexOf(powerUp);
+                    if (index > -1) {
+                        this.powerUps.splice(index, 1);
+                        if (powerUp.element.parentNode) {
+                            powerUp.element.remove();
+                        }
+                    }
+                }, 10000);
+            }
+            
+            updateVillains() {
+                this.villains.forEach((villain, index) => {
+                    villain.x += villain.speedX;
+                    villain.y += villain.speedY;
+                    
+                    const now = Date.now();
+                    if (now - villain.lastShot > 1500 && Math.random() < 0.02) {
+                        this.villainShoot(villain);
+                        villain.lastShot = now;
+                    }
+                    
+                    villain.element.style.left = villain.x + 'px';
+                    villain.element.style.top = villain.y + 'px';
+                    
+                    if (villain.y > 650 || villain.x < -50 || villain.x > 950) {
+                        villain.element.remove();
+                        this.villains.splice(index, 1);
+                    }
+                });
+            }
+            
+            villainShoot(villain) {
+                const shot = {
+                    x: villain.x + 15,
+                    y: villain.y + 30,
+                    speedX: (this.hero.x - villain.x) * 0.03,
+                    speedY: (this.hero.y - villain.y) * 0.03,
+                    element: document.createElement('div')
+                };
+                
+                shot.element.className = 'villain-shot';
+                shot.element.style.left = shot.x + 'px';
+                shot.element.style.top = shot.y + 'px';
+                this.gameContainer.appendChild(shot.element);
+                this.villainShots.push(shot);
+            }
+            
+            updateLasers() {
+                this.lasers.forEach((laser, index) => {
+                    laser.x += laser.speedX || 0;
+                    laser.y += laser.speedY || -8;
+                    laser.element.style.left = laser.x + 'px';
+                    laser.element.style.top = laser.y + 'px';
+                    
+                    if (laser.y < -30 || laser.x < -30 || laser.x > 930) {
+                        laser.element.remove();
+                        this.lasers.splice(index, 1);
+                    }
+                });
+            }
+            
+            updateVillainShots() {
+                this.villainShots.forEach((shot, index) => {
+                    shot.x += shot.speedX;
+                    shot.y += shot.speedY;
+                    shot.element.style.left = shot.x + 'px';
+                    shot.element.style.top = shot.y + 'px';
+                    
+                    if (shot.y < -20 || shot.y > 650 || shot.x < -20 || shot.x > 920) {
+                        shot.element.remove();
+                        this.villainShots.splice(index, 1);
+                    }
+                });
+            }
+            
+            updatePowerUps() {
+                this.powerUps.forEach(powerUp => {
+                    powerUp.y += Math.sin(Date.now() * 0.005) * 0.5;
+                    powerUp.element.style.top = powerUp.y + 'px';
+                });
+            }
+            
+            updateShields() {
+                this.shields.forEach((shield, index) => {
+                    shield.element.style.left = (this.hero.x - 10) + 'px';
+                    shield.element.style.top = (this.hero.y - 10) + 'px';
+                });
+            }
+            
+            updateExplosions() {
+                this.explosions.forEach((explosion, index) => {
+                    explosion.time += 16;
+                    if (explosion.time >= 500) {
+                        explosion.element.remove();
+                        this.explosions.splice(index, 1);
+                    }
+                });
+            }
+            
+            updatePowerTimers() {
+                Object.keys(this.activePowers).forEach(power => {
+                    this.activePowers[power] -= 100;
+                    if (this.activePowers[power] <= 0) {
+                        delete this.activePowers[power];
+                        
+                        // Remove visual effects
+                        if (power === 'shield') {
+                            this.shields.forEach(shield => shield.element.remove());
+                            this.shields = [];
+                        }
+                        if (power === 'multiShot') {
+                            this.multiShotActive = false;
+                        }
+                    }
+                });
+                
+                this.updatePowersDisplay();
+            }
+            
+            checkCollisions() {
+                // Laser vs Villains
+                this.lasers.forEach((laser, laserIndex) => {
+                    this.villains.forEach((villain, villainIndex) => {
+                        if (this.isColliding(laser, villain, 30, 30)) {
+                            this.createExplosion(villain.x, villain.y);
+                            
+                            let points = 100;
+                            if (laser.superBlast) points = 500;
+                            else if (this.upgrades.damage > 0) points += this.upgrades.damage * 50;
+                            
+                            this.addScore(points);
+                            this.showFloatingText(`+${points}`, villain.x, villain.y);
+                            
+                            laser.element.remove();
+                            villain.element.remove();
+                            this.lasers.splice(laserIndex, 1);
+                            this.villains.splice(villainIndex, 1);
+                        }
+                    });
+                });
+                
+                // Hero vs Villain Shots (with shield protection)
+                if (!this.activePowers.shield && !this.activePowers.invincible) {
+                    this.villainShots.forEach((shot, index) => {
+                        if (this.isColliding(shot, this.hero, 35, 35)) {
+                            this.takeDamage(10);
+                            shot.element.remove();
+                            this.villainShots.splice(index, 1);
+                        }
+                    });
+                }
+                
+                // Hero vs Villains (with shield/invincible protection)
+                if (!this.activePowers.invincible) {
+                    this.villains.forEach((villain, index) => {
+                        if (this.isColliding(villain, this.hero, 35, 35)) {
+                            if (!this.activePowers.shield) {
+                                this.takeDamage(20);
+                            }
+                            this.createExplosion(villain.x, villain.y);
+                            villain.element.remove();
+                            this.villains.splice(index, 1);
+                        }
+                    });
+                }
+                
+                // Hero vs Power-ups
+                this.powerUps.forEach((powerUp, index) => {
+                    if (this.isColliding(powerUp, this.hero, 35, 35)) {
+                        this.collectPowerUp(powerUp);
+                        powerUp.element.remove();
+                        this.powerUps.splice(index, 1);
+                    }
+                });
+            }
+            
+            isColliding(obj1, obj2, size1 = 25, size2 = 25) {
+                return obj1.x < obj2.x + size2 &&
+                       obj1.x + size1 > obj2.x &&
+                       obj1.y < obj2.y + size2 &&
+                       obj1.y + size1 > obj2.y;
+            }
+            
+            createExplosion(x, y) {
+                const explosion = {
+                    x: x,
+                    y: y,
+                    time: 0,
+                    element: document.createElement('div')
+                };
+                
+                explosion.element.className = 'explosion';
+                explosion.element.style.left = x + 'px';
+                explosion.element.style.top = y + 'px';
+                this.gameContainer.appendChild(explosion.element);
+                this.explosions.push(explosion);
+            }
+            
+            takeDamage(amount) {
+                this.health -= amount;
+                if (this.health < 0) this.health = 0;
+                
+                const healthFill = document.getElementById('healthFill');
+                healthFill.style.width = this.health + '%';
+                
+                if (this.health <= 0) {
+                    this.gameOver();
+                }
+            }
+            
+            collectPowerUp(powerUp) {
+                const type = powerUp.type;
+                let message = '';
+                
+                switch (type) {
+                    case 'health':
+                        this.health = Math.min(100, this.health + 30);
+                        this.upgrades.health++;
+                        message = 'HEALTH BOOST!';
+                        break;
+                    case 'speed':
+                        this.activePowers.speed = 8000;
+                        this.upgrades.speed++;
+                        message = 'SPEED BOOST!';
+                        break;
+                    case 'shield':
+                        this.activePowers.shield = 10000;
+                        this.createShield();
+                        message = 'SHIELD ACTIVE!';
+                        break;
+                    case 'multi-shot':
+                        this.activePowers.multiShot = 15000;
+                        this.multiShotActive = true;
+                        message = 'MULTI-SHOT!';
+                        break;
+                    case 'damage':
+                        this.upgrades.damage++;
+                        this.upgrades.fireRate++;
+                        message = 'DAMAGE UP!';
+                        break;
+                    case 'super-blast':
+                        this.superBlastCharges += 3;
+                        this.activePowers.invincible = 2000;
+                        message = 'SUPER BLAST READY!';
+                        break;
+                }
+                
+                this.addScore(50);
+                this.showFloatingText(message, powerUp.x, powerUp.y);
+                
+                const healthFill = document.getElementById('healthFill');
+                healthFill.style.width = this.health + '%';
+                
+                this.updatePowersDisplay();
+                this.updateUpgradesDisplay();
+            }
+            
+            createShield() {
+                // Remove existing shields
+                this.shields.forEach(shield => shield.element.remove());
+                this.shields = [];
+                
+                const shield = {
+                    element: document.createElement('div')
+                };
+                
+                shield.element.className = 'shield-effect';
+                shield.element.style.left = (this.hero.x - 10) + 'px';
+                shield.element.style.top = (this.hero.y - 10) + 'px';
+                this.gameContainer.appendChild(shield.element);
+                this.shields.push(shield);
+            }
+            
+            addScore(points) {
+                this.score += points;
+                if (this.score > 0 && this.score % 1500 === 0) {
+                    this.level++;
+                }
+                this.updateDisplay();
+            }
+            
+            showFloatingText(text, x, y) {
+                const floatingText = document.createElement('div');
+                floatingText.className = 'floating-text';
+                floatingText.textContent = text;
+                floatingText.style.left = x + 'px';
+                floatingText.style.top = y + 'px';
+                this.gameContainer.appendChild(floatingText);
+                
+                setTimeout(() => {
+                    if (floatingText.parentNode) {
+                        floatingText.remove();
+                    }
+                }, 1000);
+            }
+            
+            updateDisplay() {
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('level').textContent = this.level;
+                document.getElementById('villainCount').textContent = this.villains.length;
+            }
+            
+            updatePowersDisplay() {
+                const activePowersDiv = document.getElementById('activePowers');
+                activePowersDiv.innerHTML = '';
+                
+                Object.keys(this.activePowers).forEach(power => {
+                    const timeLeft = Math.ceil(this.activePowers[power] / 1000);
+                    const powerItem = document.createElement('div');
+                    powerItem.className = 'power-item';
+                    
+                    let powerIcon = '';
+                    switch (power) {
+                        case 'speed': powerIcon = '⚡'; break;
+                        case 'shield': powerIcon = '🛡️'; break;
+                        case 'multiShot': powerIcon = '🔥'; break;
+                        case 'invincible': powerIcon = '✨'; break;
+                    }
+                    
+                    powerItem.innerHTML = `<span>${powerIcon} ${power}</span><span>${timeLeft}s</span>`;
+                    activePowersDiv.appendChild(powerItem);
+                });
+                
+                if (this.superBlastCharges > 0) {
+                    const blastItem = document.createElement('div');
+                    blastItem.className = 'power-item';
+                    blastItem.innerHTML = `<span>💥 Super Blast</span><span>x${this.superBlastCharges}</span>`;
+                    activePowersDiv.appendChild(blastItem);
+                }
+            }
+            
+            updateUpgradesDisplay() {
+                const upgradesDiv = document.getElementById('upgradesList');
+                upgradesDiv.innerHTML = '';
+                
+                Object.keys(this.upgrades).forEach(upgrade => {
+                    if (this.upgrades[upgrade] > 0) {
+                        const upgradeItem = document.createElement('div');
+                        upgradeItem.innerHTML = `${upgrade}: +${this.upgrades[upgrade]}`;
+                        upgradesDiv.appendChild(upgradeItem);
+                    }
+                });
+            }
+            
+            gameOver() {
+                this.gameState = 'gameOver';
+                
+                // Clear all game elements
+                this.villains.forEach(v => v.element.remove());
+                this.lasers.forEach(l => l.element.remove());
+                this.villainShots.forEach(s => s.element.remove());
+                this.powerUps.forEach(p => p.element.remove());
+                this.shields.forEach(s => s.element.remove());
+                if (this.hero) this.hero.element.remove();
+                
+                this.villains = [];
+                this.lasers = [];
+                this.villainShots = [];
+                this.powerUps = [];
+                this.shields = [];
+                
+                this.menu.innerHTML = `
+                    <h1>🦸 MISSION FAILED</h1>
+                    <p style="font-size: 1.5rem; margin-bottom: 20px;">Final Score: ${this.score}</p>
+                    <p style="font-size: 1.2rem; margin-bottom: 30px;">Level Reached: ${this.level}</p>
+                    <button onclick="location.reload()">TRY AGAIN</button>
+                    <button onclick="window.close()">EXIT</button>
+                `;
+                this.menu.style.display = 'flex';
+                this.hud.style.display = 'none';
+                this.healthBar.style.display = 'none';
+                this.powersHud.style.display = 'none';
+                this.upgradesHud.style.display = 'none';
+            }
+        }
+        
+        // Global functions for menu buttons
+        function startGame() {
+            if (window.game) {
+                window.game.startGame();
+            }
+        }
+        
+        function showControls() {
+            document.getElementById('controls').style.display = 'block';
+        }
+        
+        function hideControls() {
+            document.getElementById('controls').style.display = 'none';
+        }
+        
+        // Initialize game
+        window.game = new SuperheroClash();
+    </script>
+</body>
+</html> 

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multiplayer Blackjack</title>
+  <style>
+    body {
+      background: url('https://cdn.pixabay.com/photo/2017/08/30/07/52/poker-2697945_1280.jpg') center/cover no-repeat;
+      min-height: 100vh;
+      margin: 0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      background: rgba(34, 34, 34, 0.95);
+      border-radius: 16px;
+      box-shadow: 0 8px 32px #000a;
+      margin-top: 40px;
+      padding: 32px 40px 24px 40px;
+      min-width: 380px;
+      max-width: 95vw;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 18px;
+      letter-spacing: 2px;
+    }
+    .setup {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .setup input {
+      padding: 7px 12px;
+      border-radius: 5px;
+      border: none;
+      font-size: 1em;
+      margin-right: 8px;
+    }
+    .setup label {
+      margin-right: 8px;
+    }
+    .setup button {
+      margin-top: 10px;
+      background: #4caf50;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 10px 20px;
+      font-size: 1em;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .setup button:disabled {
+      background: #888;
+      cursor: not-allowed;
+    }
+    .table {
+      background: #14532d;
+      border-radius: 12px;
+      padding: 24px 18px 18px 18px;
+      box-shadow: 0 2px 12px #0006;
+      margin-bottom: 18px;
+      min-width: 320px;
+    }
+    .hand {
+      margin-bottom: 18px;
+    }
+    .hand-title {
+      font-weight: bold;
+      margin-bottom: 4px;
+      font-size: 1.1em;
+    }
+    .cards {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .card-img {
+      width: 54px;
+      height: 80px;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px #0007;
+      background: #fff;
+      object-fit: cover;
+    }
+    .card-img.back {
+      filter: brightness(0.3) grayscale(0.7);
+    }
+    .controls {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 10px;
+      justify-content: center;
+    }
+    button {
+      background: #4caf50;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 10px 20px;
+      font-size: 1em;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:disabled {
+      background: #888;
+      cursor: not-allowed;
+    }
+    .message {
+      margin-top: 10px;
+      font-size: 1.1em;
+      min-height: 24px;
+      text-align: center;
+    }
+    .player-list {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    .player-list .active {
+      color: #ffd700;
+      font-weight: bold;
+      text-shadow: 0 0 6px #ffd70099;
+    }
+    @media (max-width: 600px) {
+      .container { min-width: unset; padding: 10px; }
+      .table { min-width: unset; padding: 10px; }
+      .card-img { width: 36px; height: 54px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Multiplayer Blackjack</h1>
+    <div class="setup" id="setup-area">
+      <label>Number of Players:
+        <select id="num-players">
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </label>
+      <div id="player-names"></div>
+      <button id="start-game-btn">Start Game</button>
+    </div>
+    <div id="game-area" style="display:none;">
+      <div class="player-list" id="player-list"></div>
+      <div class="table">
+        <div class="hand" id="dealer-hand">
+          <div class="hand-title">Dealer</div>
+          <div class="cards" id="dealer-cards"></div>
+          <div id="dealer-value"></div>
+        </div>
+        <div class="hand" id="player-hand">
+          <div class="hand-title" id="current-player-title"></div>
+          <div class="cards" id="player-cards"></div>
+          <div id="player-value"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="hit-btn">Hit</button>
+        <button id="stand-btn">Stand</button>
+        <button id="next-btn" style="display:none;">Next Player</button>
+        <button id="restart-btn" style="display:none;">Restart</button>
+      </div>
+      <div class="message" id="message"></div>
+    </div>
+  </div>
+  <script>
+    // Card image URL generator (using deckofcardsapi.com)
+    function cardImgUrl(card) {
+      // card: {name: 'A', suit: '♠'}
+      const suitMap = {'♠':'S','♥':'H','♦':'D','♣':'C'};
+      let rank = card.name;
+      if (rank === '10') rank = '0';
+      return `https://deckofcardsapi.com/static/img/${rank}${suitMap[card.suit]}.png`;
+    }
+    const cardBackUrl = 'https://deckofcardsapi.com/static/img/back.png';
+
+    // Card and Deck logic
+    const suits = ['♠', '♥', '♦', '♣'];
+    const ranks = [
+      {name: 'A', value: 11},
+      {name: '2', value: 2},
+      {name: '3', value: 3},
+      {name: '4', value: 4},
+      {name: '5', value: 5},
+      {name: '6', value: 6},
+      {name: '7', value: 7},
+      {name: '8', value: 8},
+      {name: '9', value: 9},
+      {name: '10', value: 10},
+      {name: 'J', value: 10},
+      {name: 'Q', value: 10},
+      {name: 'K', value: 10}
+    ];
+    function createDeck() {
+      const deck = [];
+      for (const suit of suits) {
+        for (const rank of ranks) {
+          deck.push({
+            suit,
+            name: rank.name,
+            value: rank.value
+          });
+        }
+      }
+      return deck;
+    }
+    function shuffle(deck) {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+    // Game State
+    let deck, dealerHand, players, currentPlayerIdx, gameOver, playerStands, results;
+    // Setup area logic
+    const setupArea = document.getElementById('setup-area');
+    const playerNamesDiv = document.getElementById('player-names');
+    const numPlayersSelect = document.getElementById('num-players');
+    numPlayersSelect.onchange = renderNameInputs;
+    function renderNameInputs() {
+      const n = parseInt(numPlayersSelect.value);
+      playerNamesDiv.innerHTML = '';
+      for (let i = 0; i < n; i++) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = `Player ${i+1} Name`;
+        input.id = `player-name-${i}`;
+        input.required = true;
+        playerNamesDiv.appendChild(input);
+      }
+    }
+    renderNameInputs();
+    document.getElementById('start-game-btn').onclick = function() {
+      const n = parseInt(numPlayersSelect.value);
+      const names = [];
+      for (let i = 0; i < n; i++) {
+        const val = document.getElementById(`player-name-${i}`).value.trim();
+        if (!val) {
+          alert('Please enter all player names.');
+          return;
+        }
+        names.push(val);
+      }
+      startGame(names);
+      setupArea.style.display = 'none';
+      document.getElementById('game-area').style.display = '';
+    };
+    // Main game logic
+    function startGame(names) {
+      deck = shuffle(createDeck());
+      dealerHand = [deck.pop(), deck.pop()];
+      players = names.map(name => ({
+        name,
+        hand: [deck.pop(), deck.pop()],
+        stands: false,
+        bust: false,
+        blackjack: false,
+        result: ''
+      }));
+      currentPlayerIdx = 0;
+      gameOver = false;
+      playerStands = false;
+      results = [];
+      document.getElementById('message').textContent = '';
+      document.getElementById('restart-btn').style.display = 'none';
+      document.getElementById('next-btn').style.display = 'none';
+      document.getElementById('hit-btn').disabled = false;
+      document.getElementById('stand-btn').disabled = false;
+      render();
+    }
+    function getHandValue(hand) {
+      let value = 0;
+      let aces = 0;
+      for (const card of hand) {
+        value += card.value;
+        if (card.name === 'A') aces++;
+      }
+      while (value > 21 && aces > 0) {
+        value -= 10;
+        aces--;
+      }
+      return value;
+    }
+    function render() {
+      // Player list
+      const playerListDiv = document.getElementById('player-list');
+      playerListDiv.innerHTML = '';
+      players.forEach((p, i) => {
+        const span = document.createElement('span');
+        span.textContent = p.name;
+        if (i === currentPlayerIdx && !gameOver) span.className = 'active';
+        playerListDiv.appendChild(span);
+      });
+      // Dealer cards
+      const dealerCardsDiv = document.getElementById('dealer-cards');
+      dealerCardsDiv.innerHTML = '';
+      dealerHand.forEach((card, i) => {
+        const img = document.createElement('img');
+        img.className = 'card-img';
+        if (i === 0 && !gameOver && !playerStands) {
+          img.src = cardBackUrl;
+          img.classList.add('back');
+        } else {
+          img.src = cardImgUrl(card);
+        }
+        dealerCardsDiv.appendChild(img);
+      });
+      // Dealer value
+      const dealerValueDiv = document.getElementById('dealer-value');
+      if (gameOver || playerStands) {
+        dealerValueDiv.textContent = 'Value: ' + getHandValue(dealerHand);
+      } else {
+        dealerValueDiv.textContent = 'Value: ?';
+      }
+      // Current player hand
+      const player = players[currentPlayerIdx];
+      document.getElementById('current-player-title').textContent = player.name;
+      const playerCardsDiv = document.getElementById('player-cards');
+      playerCardsDiv.innerHTML = '';
+      player.hand.forEach(card => {
+        const img = document.createElement('img');
+        img.className = 'card-img';
+        img.src = cardImgUrl(card);
+        playerCardsDiv.appendChild(img);
+      });
+      document.getElementById('player-value').textContent = 'Value: ' + getHandValue(player.hand);
+      // Controls
+      document.getElementById('hit-btn').style.display = (!gameOver && !player.stands && !player.bust) ? '' : 'none';
+      document.getElementById('stand-btn').style.display = (!gameOver && !player.stands && !player.bust) ? '' : 'none';
+      document.getElementById('next-btn').style.display = (!gameOver && (player.stands || player.bust)) ? '' : 'none';
+      document.getElementById('restart-btn').style.display = gameOver ? '' : 'none';
+      // Message
+      let msg = '';
+      if (player.bust) msg = 'You busted!';
+      else if (player.stands) msg = 'You stand.';
+      else if (getHandValue(player.hand) === 21) msg = 'Blackjack!';
+      document.getElementById('message').textContent = msg;
+      // If game over, show results
+      if (gameOver) {
+        let resultsMsg = '<b>Results:</b><br>';
+        players.forEach(p => {
+          resultsMsg += `${p.name}: ${p.result}<br>`;
+        });
+        document.getElementById('message').innerHTML = resultsMsg;
+      }
+    }
+    function endGame() {
+      // Dealer plays
+      playerStands = true;
+      let dealerValue = getHandValue(dealerHand);
+      while (dealerValue < 17) {
+        dealerHand.push(deck.pop());
+        dealerValue = getHandValue(dealerHand);
+      }
+      // Determine results for each player
+      players.forEach(p => {
+        const playerValue = getHandValue(p.hand);
+        if (p.bust) {
+          p.result = 'Busted! Dealer wins.';
+        } else if (dealerValue > 21) {
+          p.result = 'Dealer busted! You win!';
+        } else if (playerValue > dealerValue) {
+          p.result = 'You win!';
+        } else if (playerValue < dealerValue) {
+          p.result = 'Dealer wins.';
+        } else {
+          p.result = 'Push! It\'s a tie.';
+        }
+      });
+      gameOver = true;
+      render();
+    }
+    // Player actions
+    document.getElementById('hit-btn').onclick = function() {
+      const player = players[currentPlayerIdx];
+      if (gameOver || player.stands || player.bust) return;
+      player.hand.push(deck.pop());
+      const value = getHandValue(player.hand);
+      if (value > 21) {
+        player.bust = true;
+        document.getElementById('hit-btn').style.display = 'none';
+        document.getElementById('stand-btn').style.display = 'none';
+        document.getElementById('next-btn').style.display = '';
+      } else if (value === 21) {
+        player.stands = true;
+        document.getElementById('hit-btn').style.display = 'none';
+        document.getElementById('stand-btn').style.display = 'none';
+        document.getElementById('next-btn').style.display = '';
+      }
+      render();
+    };
+    document.getElementById('stand-btn').onclick = function() {
+      const player = players[currentPlayerIdx];
+      if (gameOver || player.stands || player.bust) return;
+      player.stands = true;
+      document.getElementById('hit-btn').style.display = 'none';
+      document.getElementById('stand-btn').style.display = 'none';
+      document.getElementById('next-btn').style.display = '';
+      render();
+    };
+    document.getElementById('next-btn').onclick = function() {
+      // Move to next player or end game
+      if (currentPlayerIdx < players.length - 1) {
+        currentPlayerIdx++;
+        render();
+      } else {
+        endGame();
+      }
+    };
+    document.getElementById('restart-btn').onclick = function() {
+      setupArea.style.display = '';
+      document.getElementById('game-area').style.display = 'none';
+      renderNameInputs();
+    };
+  </script>
+</body>
+</html> 

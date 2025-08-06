@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hockey Puck Dash</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #1e3c72, #2a5298);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            border: 3px solid #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 50%, #ffffff 100%);
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 50%, #ffffff 100%);
+        }
+
+        #menuScreen, #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+            z-index: 10;
+        }
+
+        #menuScreen h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #ff6b35;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        #menuScreen h2, #gameOverScreen h2 {
+            font-size: 2rem;
+            margin-bottom: 30px;
+            color: #ffd700;
+        }
+
+        .menu-btn {
+            background: linear-gradient(45deg, #ff6b35, #ff8c42);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            margin: 10px;
+            border-radius: 25px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .menu-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.4);
+        }
+
+        #gameUI {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 5;
+            color: white;
+            font-size: 1.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            text-align: center;
+            z-index: 5;
+            background: rgba(0,0,0,0.5);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .score-display {
+            margin: 10px 0;
+            font-size: 1.3rem;
+        }
+
+        .high-score {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .game-description {
+            max-width: 600px;
+            margin: 20px;
+            line-height: 1.6;
+            font-size: 1.1rem;
+            color: #ccc;
+        }
+
+        #gameOverScreen {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div id="gameUI">
+            <div>Score: <span id="currentScore">0</span></div>
+            <div>High Score: <span id="highScore">0</span></div>
+        </div>
+
+                 <div id="instructions">
+             Press SPACEBAR or CLICK to start and control the puck • Avoid the hockey sticks!
+         </div>
+
+        <div id="menuScreen">
+            <h1>🏒 HOCKEY PUCK DASH 🏒</h1>
+            <div class="game-description">
+                Navigate your hockey puck through the rink! Avoid the hockey sticks by timing your hits perfectly. 
+                Each stick you pass earns you points. How far can you go?
+            </div>
+            <div class="score-display high-score">
+                Current High Score: <span id="menuHighScore">0</span>
+            </div>
+            <button class="menu-btn" onclick="startGame()">START GAME</button>
+            <button class="menu-btn" onclick="showInstructions()">INSTRUCTIONS</button>
+            <button class="menu-btn" onclick="window.location.href='../../index.html'">BACK TO HUB</button>
+        </div>
+
+        <div id="gameOverScreen">
+            <h2>Game Over!</h2>
+            <div class="score-display">Final Score: <span id="finalScore">0</span></div>
+            <div class="score-display high-score">High Score: <span id="gameOverHighScore">0</span></div>
+            <div id="newHighScore" style="display: none; color: #ffd700; font-size: 1.5rem; margin: 10px 0;">
+                🎉 NEW HIGH SCORE! 🎉
+            </div>
+            <button class="menu-btn" onclick="restartGame()">PLAY AGAIN</button>
+            <button class="menu-btn" onclick="showMenu()">MAIN MENU</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+                 // Game state
+         let gameRunning = false;
+         let gameStarted = false;
+         let score = 0;
+         let highScore = localStorage.getItem('hockeyPuckHighScore') || 0;
+         let gameSpeed = 2;
+
+        // Game objects
+        const puck = {
+            x: 150,
+            y: canvas.height / 2,
+            width: 30,
+            height: 30,
+            velocity: 0,
+            gravity: 0.6,
+            jumpPower: -12,
+            color: '#000000'
+        };
+
+        const sticks = [];
+        const particles = [];
+
+        // Update high score display
+        document.getElementById('highScore').textContent = highScore;
+        document.getElementById('menuHighScore').textContent = highScore;
+
+        // Input handling
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (gameRunning) {
+                    hitPuck();
+                }
+            }
+        });
+
+        canvas.addEventListener('click', () => {
+            if (gameRunning) {
+                hitPuck();
+            }
+        });
+
+                 function hitPuck() {
+             if (!gameStarted) {
+                 gameStarted = true;
+             }
+             puck.velocity = puck.jumpPower;
+             createHitEffect();
+         }
+
+        function createHitEffect() {
+            for (let i = 0; i < 8; i++) {
+                particles.push({
+                    x: puck.x + puck.width / 2,
+                    y: puck.y + puck.height / 2,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    life: 20,
+                    maxLife: 20,
+                    size: Math.random() * 4 + 2,
+                    color: `hsl(${Math.random() * 60 + 180}, 70%, 60%)`
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const particle = particles[i];
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.life--;
+                particle.vx *= 0.98;
+                particle.vy *= 0.98;
+                
+                if (particle.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawParticles() {
+            for (let particle of particles) {
+                const alpha = particle.life / particle.maxLife;
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = particle.color;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function spawnStick() {
+            const gapSize = 200;
+            const minHeight = 50;
+            const maxHeight = canvas.height - gapSize - minHeight;
+            const topHeight = Math.random() * (maxHeight - minHeight) + minHeight;
+            
+            sticks.push({
+                x: canvas.width,
+                topHeight: topHeight,
+                bottomY: topHeight + gapSize,
+                bottomHeight: canvas.height - (topHeight + gapSize),
+                width: 60,
+                passed: false
+            });
+        }
+
+        function updateSticks() {
+            for (let i = sticks.length - 1; i >= 0; i--) {
+                sticks[i].x -= gameSpeed;
+                
+                // Check if puck passed the stick
+                if (!sticks[i].passed && sticks[i].x + sticks[i].width < puck.x) {
+                    sticks[i].passed = true;
+                    score++;
+                    document.getElementById('currentScore').textContent = score;
+                    
+                    // Increase speed slightly every 5 points
+                    if (score % 5 === 0) {
+                        gameSpeed += 0.2;
+                    }
+                }
+                
+                // Remove sticks that are off screen
+                if (sticks[i].x + sticks[i].width < 0) {
+                    sticks.splice(i, 1);
+                }
+            }
+        }
+
+                 function updatePuck() {
+             // Only apply physics after the game has started
+             if (gameStarted) {
+                 puck.velocity += puck.gravity;
+                 puck.y += puck.velocity;
+                 
+                 // Boundary checking
+                 if (puck.y < 0) {
+                     puck.y = 0;
+                     puck.velocity = 0;
+                 }
+                 if (puck.y + puck.height > canvas.height) {
+                     gameOver();
+                 }
+             }
+         }
+
+        function checkCollisions() {
+            for (let stick of sticks) {
+                // Top stick collision
+                if (puck.x < stick.x + stick.width &&
+                    puck.x + puck.width > stick.x &&
+                    puck.y < stick.topHeight) {
+                    gameOver();
+                }
+                
+                // Bottom stick collision
+                if (puck.x < stick.x + stick.width &&
+                    puck.x + puck.width > stick.x &&
+                    puck.y + puck.height > stick.bottomY) {
+                    gameOver();
+                }
+            }
+        }
+
+        function drawPuck() {
+            // Draw puck (black circle with shine effect)
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(puck.x + puck.width/2, puck.y + puck.height/2, puck.width/2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Add shine effect
+            const gradient = ctx.createRadialGradient(
+                puck.x + puck.width/3, puck.y + puck.height/3, 0,
+                puck.x + puck.width/2, puck.y + puck.height/2, puck.width/2
+            );
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 0.6)');
+            gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(puck.x + puck.width/2, puck.y + puck.height/2, puck.width/2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+                 function drawSticks() {
+             for (let stick of sticks) {
+                 ctx.save();
+                 
+                 // Top hockey stick (pointing down)
+                 drawSingleStick(stick.x, 0, stick.topHeight, false);
+                 
+                 // Bottom hockey stick (pointing up)
+                 drawSingleStick(stick.x, stick.bottomY, stick.bottomHeight, true);
+                 
+                 ctx.restore();
+             }
+         }
+         
+         function drawSingleStick(x, y, height, flipped) {
+             const stickWidth = 12;
+             const bladeWidth = 45;
+             const bladeHeight = 25;
+             const centerX = x + 30;
+             
+             // Hockey stick shaft/handle
+             ctx.fillStyle = '#8B4513';
+             ctx.fillRect(centerX - stickWidth/2, y, stickWidth, height);
+             
+             // Add wood grain texture lines
+             ctx.fillStyle = '#A0522D';
+             ctx.fillRect(centerX - stickWidth/2 + 2, y, 2, height);
+             ctx.fillRect(centerX + stickWidth/2 - 4, y, 2, height);
+             
+             // Add grip tape in middle section
+             if (!flipped && height > 100) {
+                 ctx.fillStyle = '#000000';
+                 for (let i = height * 0.3; i < height * 0.7; i += 8) {
+                     ctx.fillRect(centerX - stickWidth/2 - 1, y + i, stickWidth + 2, 4);
+                 }
+             } else if (flipped && height > 100) {
+                 ctx.fillStyle = '#000000';
+                 for (let i = height * 0.3; i < height * 0.7; i += 8) {
+                     ctx.fillRect(centerX - stickWidth/2 - 1, y + i, stickWidth + 2, 4);
+                 }
+             }
+             
+             // Hockey stick blade
+             if (!flipped) {
+                 // Top stick - blade at bottom
+                 const bladeY = y + height - bladeHeight;
+                 
+                 // Main blade
+                 ctx.fillStyle = '#1a1a1a';
+                 ctx.fillRect(x + 5, bladeY, bladeWidth, bladeHeight);
+                 
+                 // Blade curve (right side)
+                 ctx.beginPath();
+                 ctx.ellipse(x + 5 + bladeWidth, bladeY + bladeHeight/2, 8, bladeHeight/2, 0, 0, Math.PI * 2);
+                 ctx.fill();
+                 
+                 // Blade highlight
+                 ctx.fillStyle = '#333333';
+                 ctx.fillRect(x + 5, bladeY, bladeWidth, 4);
+                 
+                 // Blade edge (bottom)
+                 ctx.fillStyle = '#000000';
+                 ctx.fillRect(x + 5, bladeY + bladeHeight - 3, bladeWidth, 3);
+             } else {
+                 // Bottom stick - blade at top
+                 const bladeY = y;
+                 
+                 // Main blade
+                 ctx.fillStyle = '#1a1a1a';
+                 ctx.fillRect(x + 5, bladeY, bladeWidth, bladeHeight);
+                 
+                 // Blade curve (right side)
+                 ctx.beginPath();
+                 ctx.ellipse(x + 5 + bladeWidth, bladeY + bladeHeight/2, 8, bladeHeight/2, 0, 0, Math.PI * 2);
+                 ctx.fill();
+                 
+                 // Blade highlight
+                 ctx.fillStyle = '#333333';
+                 ctx.fillRect(x + 5, bladeY + bladeHeight - 4, bladeWidth, 4);
+                 
+                 // Blade edge (top)
+                 ctx.fillStyle = '#000000';
+                 ctx.fillRect(x + 5, bladeY, bladeWidth, 3);
+             }
+         }
+
+        function drawBackground() {
+            // Draw ice rink lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 2;
+            
+            // Center line
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+            
+            // Goal lines
+            ctx.beginPath();
+            ctx.moveTo(100, 0);
+            ctx.lineTo(100, canvas.height);
+            ctx.moveTo(canvas.width - 100, 0);
+            ctx.lineTo(canvas.width - 100, canvas.height);
+            ctx.stroke();
+        }
+
+        function render() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw background
+            drawBackground();
+            
+            // Draw game objects
+            drawSticks();
+            drawPuck();
+            drawParticles();
+        }
+
+        let stickTimer = 0;
+        function gameLoop() {
+            if (gameRunning) {
+                updatePuck();
+                updateSticks();
+                updateParticles();
+                checkCollisions();
+                
+                // Spawn new sticks
+                stickTimer++;
+                if (stickTimer >= 120) { // Every 2 seconds at 60fps
+                    spawnStick();
+                    stickTimer = 0;
+                }
+            }
+            
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+                 function startGame() {
+             gameRunning = true;
+             gameStarted = false;
+             score = 0;
+             gameSpeed = 2;
+             
+             // Reset puck
+             puck.x = 150;
+             puck.y = canvas.height / 2;
+             puck.velocity = 0;
+             
+             // Clear arrays
+             sticks.length = 0;
+             particles.length = 0;
+             stickTimer = 0;
+             
+             // Update UI
+             document.getElementById('currentScore').textContent = score;
+             document.getElementById('menuScreen').style.display = 'none';
+             document.getElementById('gameOverScreen').style.display = 'none';
+         }
+
+        function gameOver() {
+            gameRunning = false;
+            
+            // Check for new high score
+            let newHighScore = false;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('hockeyPuckHighScore', highScore);
+                newHighScore = true;
+            }
+            
+            // Update UI
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOverHighScore').textContent = highScore;
+            document.getElementById('highScore').textContent = highScore;
+            
+            if (newHighScore) {
+                document.getElementById('newHighScore').style.display = 'block';
+            } else {
+                document.getElementById('newHighScore').style.display = 'none';
+            }
+            
+            document.getElementById('gameOverScreen').style.display = 'flex';
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        function showMenu() {
+            document.getElementById('menuScreen').style.display = 'flex';
+            document.getElementById('gameOverScreen').style.display = 'none';
+            document.getElementById('menuHighScore').textContent = highScore;
+        }
+
+                 function showInstructions() {
+             alert("🏒 HOCKEY PUCK DASH 🏒\n\n" +
+                   "• Press SPACEBAR or CLICK to start the game\n" +
+                   "• Use SPACEBAR or CLICK to hit the puck upward\n" +
+                   "• Navigate through the hockey sticks without hitting them\n" +
+                   "• Each stick you pass earns you 1 point\n" +
+                   "• The game gets faster as your score increases\n" +
+                   "• Try to beat your high score!\n\n" +
+                   "Good luck, hockey star! 🥅");
+         }
+
+        // Initialize game
+        render();
+        gameLoop();
+    </script>
+</body>
+</html> 

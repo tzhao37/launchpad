@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joke Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%);
+            min-height: 100vh;
+            color: white;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .category-select {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+
+        .category-select option {
+            background: #2c3e50;
+            color: white;
+        }
+
+        .generate-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .generate-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .joke-display {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            min-height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .joke-text {
+            font-size: 1.4rem;
+            line-height: 1.6;
+            font-weight: 500;
+        }
+
+        .setup {
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .punchline {
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .category-tag {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-top: 15px;
+        }
+
+        .favorites {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .favorites h3 {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .favorite-joke {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .favorite-joke:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .action-btn.like {
+            background: #e74c3c;
+        }
+
+        .action-btn.like:hover {
+            background: #c0392b;
+        }
+
+        .action-btn.copy {
+            background: #3498db;
+        }
+
+        .action-btn.copy:hover {
+            background: #2980b9;
+        }
+
+        .action-btn.new {
+            background: #2ecc71;
+        }
+
+        .action-btn.new:hover {
+            background: #27ae60;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .rating-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+
+        .rating-stars {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .star {
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            filter: grayscale(100%);
+        }
+
+        .star:hover,
+        .star.active {
+            filter: grayscale(0%);
+            transform: scale(1.1);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .joke-text {
+                font-size: 1.2rem;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .controls {
+                text-align: center;
+            }
+
+            .category-select {
+                margin-bottom: 10px;
+                margin-right: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>😂 Joke Generator</h1>
+            <p>Get ready to laugh with the best jokes ever!</p>
+        </div>
+
+        <div class="controls">
+            <select id="categorySelect" class="category-select">
+                <option value="all">All Categories</option>
+                <option value="dad">👨 Dad Jokes</option>
+                <option value="puns">🎭 Puns</option>
+                <option value="oneliners">⚡ One-Liners</option>
+                <option value="knockknock">🚪 Knock Knock</option>
+                <option value="clean">😇 Clean Jokes</option>
+                <option value="nerdy">🤓 Nerdy Jokes</option>
+                <option value="animals">🐾 Animal Jokes</option>
+                <option value="food">🍕 Food Jokes</option>
+            </select>
+            <button class="generate-btn" onclick="generateJoke()">Tell Me A Joke!</button>
+        </div>
+
+        <div class="joke-display" id="jokeDisplay">
+            <div class="joke-text">Click "Tell Me A Joke!" to get started!</div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="action-btn like" onclick="likeJoke()">❤️ Love It</button>
+            <button class="action-btn copy" onclick="copyJoke()">📋 Copy</button>
+            <button class="action-btn" onclick="shareJoke()">📤 Share</button>
+            <button class="action-btn new" onclick="generateJoke()">🎲 Another One</button>
+        </div>
+
+        <div class="rating-section">
+            <p>Rate this joke:</p>
+            <div class="rating-stars" id="ratingStars">
+                <span class="star" onclick="rateJoke(1)">😒</span>
+                <span class="star" onclick="rateJoke(2)">😐</span>
+                <span class="star" onclick="rateJoke(3)">🙂</span>
+                <span class="star" onclick="rateJoke(4)">😄</span>
+                <span class="star" onclick="rateJoke(5)">😂</span>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div>Jokes Told: <span id="jokesCount">0</span></div>
+            <div>Loved: <span id="lovedCount">0</span></div>
+            <div>Avg Rating: <span id="avgRating">0</span>⭐</div>
+        </div>
+
+        <div class="favorites" id="favoritesSection" style="display: none;">
+            <h3>❤️ Your Favorite Jokes</h3>
+            <div id="favoritesList"></div>
+        </div>
+    </div>
+
+    <script>
+        // Jokes database
+        const jokes = {
+            dad: [
+                {
+                    setup: "Why don't scientists trust atoms?",
+                    punchline: "Because they make up everything!"
+                },
+                {
+                    setup: "I'm reading a book about anti-gravity.",
+                    punchline: "It's impossible to put down!"
+                },
+                {
+                    setup: "Why did the scarecrow win an award?",
+                    punchline: "He was outstanding in his field!"
+                },
+                {
+                    setup: "What do you call a fake noodle?",
+                    punchline: "An impasta!"
+                },
+                {
+                    setup: "Why don't eggs tell jokes?",
+                    punchline: "They'd crack each other up!"
+                },
+                {
+                    setup: "How do you organize a space party?",
+                    punchline: "You planet!"
+                },
+                {
+                    setup: "Why did the math book look so sad?",
+                    punchline: "Because it was full of problems!"
+                },
+                {
+                    setup: "What do you call a bear with no teeth?",
+                    punchline: "A gummy bear!"
+                },
+                {
+                    setup: "Why can't a bicycle stand up by itself?",
+                    punchline: "It's two tired!"
+                },
+                {
+                    setup: "What do you call a sleeping bull?",
+                    punchline: "A bulldozer!"
+                }
+            ],
+            puns: [
+                {
+                    setup: "I wondered why the baseball kept getting bigger.",
+                    punchline: "Then it hit me!"
+                },
+                {
+                    setup: "Time flies like an arrow.",
+                    punchline: "Fruit flies like a banana!"
+                },
+                {
+                    setup: "I used to hate facial hair...",
+                    punchline: "But then it grew on me!"
+                },
+                {
+                    setup: "The graveyard is so crowded,",
+                    punchline: "people are dying to get in!"
+                },
+                {
+                    setup: "I'm reading a book on the history of glue.",
+                    punchline: "I just can't seem to put it down!"
+                },
+                {
+                    setup: "Did you hear about the claustrophobic astronaut?",
+                    punchline: "He just needed some space!"
+                },
+                {
+                    setup: "What's the best thing about Switzerland?",
+                    punchline: "I don't know, but the flag is a big plus!"
+                },
+                {
+                    setup: "I lost my job at the bank.",
+                    punchline: "A woman asked me to check her balance, so I pushed her over!"
+                }
+            ],
+            oneliners: [
+                "I told my wife she was drawing her eyebrows too high. She looked surprised.",
+                "My therapist says I have a preoccupation with vengeance. We'll see about that.",
+                "I haven't slept for ten days, because that would be too long.",
+                "I bought the world's worst thesaurus yesterday. Not only is it terrible, it's terrible.",
+                "I'm terrified of elevators, so I take steps to avoid them.",
+                "The early bird might get the worm, but the second mouse gets the cheese.",
+                "I used to be addicted to soap, but I'm clean now.",
+                "Parallel lines have so much in common. It's a shame they'll never meet.",
+                "My wife accused me of being immature. I was so shocked I nearly choked on my Fruit Loops.",
+                "I'm friends with 25 letters of the alphabet. I don't know Y."
+            ],
+            knockknock: [
+                {
+                    setup: "Knock knock!",
+                    punchline: "Who's there?\nLettuce.\nLettuce who?\nLettuce in, it's cold out here!"
+                },
+                {
+                    setup: "Knock knock!",
+                    punchline: "Who's there?\nInterrupting cow.\nInterrupting cow w—\nMOO!"
+                },
+                {
+                    setup: "Knock knock!",
+                    punchline: "Who's there?\nBoo.\nBoo who?\nDon't cry, it's just a joke!"
+                },
+                {
+                    setup: "Knock knock!",
+                    punchline: "Who's there?\nOrange.\nOrange who?\nOrange you glad I didn't say banana?"
+                },
+                {
+                    setup: "Knock knock!",
+                    punchline: "Who's there?\nDonut.\nDonut who?\nDonut forget to laugh!"
+                }
+            ],
+            clean: [
+                {
+                    setup: "What's the best thing about Switzerland?",
+                    punchline: "I don't know, but the flag is a big plus!"
+                },
+                {
+                    setup: "Why don't eggs tell jokes?",
+                    punchline: "They'd crack each other up!"
+                },
+                {
+                    setup: "What do you call a dinosaur that crashes his car?",
+                    punchline: "Tyrannosaurus Wrecks!"
+                },
+                {
+                    setup: "Why don't scientists trust atoms?",
+                    punchline: "Because they make up everything!"
+                },
+                {
+                    setup: "What did the ocean say to the beach?",
+                    punchline: "Nothing, it just waved!"
+                },
+                {
+                    setup: "Why did the cookie go to the doctor?",
+                    punchline: "Because it felt crumbly!"
+                }
+            ],
+            nerdy: [
+                {
+                    setup: "Why do programmers prefer dark mode?",
+                    punchline: "Because light attracts bugs!"
+                },
+                {
+                    setup: "There are only 10 types of people in this world:",
+                    punchline: "Those who understand binary and those who don't!"
+                },
+                {
+                    setup: "Why did the computer go to the doctor?",
+                    punchline: "Because it had a virus!"
+                },
+                {
+                    setup: "How many programmers does it take to change a light bulb?",
+                    punchline: "None. That's a hardware problem!"
+                },
+                {
+                    setup: "Why do Java developers wear glasses?",
+                    punchline: "Because they can't C#!"
+                },
+                {
+                    setup: "What's a computer's favorite beat?",
+                    punchline: "An algo-rhythm!"
+                }
+            ],
+            animals: [
+                {
+                    setup: "What do you call a sleeping bull?",
+                    punchline: "A bulldozer!"
+                },
+                {
+                    setup: "Why don't elephants use computers?",
+                    punchline: "They're afraid of the mouse!"
+                },
+                {
+                    setup: "What do you call a fish wearing a crown?",
+                    punchline: "A king fish!"
+                },
+                {
+                    setup: "Why don't cats play poker in the jungle?",
+                    punchline: "Too many cheetahs!"
+                },
+                {
+                    setup: "What do you call a cow with no legs?",
+                    punchline: "Ground beef!"
+                },
+                {
+                    setup: "Why do fish live in saltwater?",
+                    punchline: "Because pepper makes them sneeze!"
+                }
+            ],
+            food: [
+                {
+                    setup: "Why did the tomato turn red?",
+                    punchline: "Because it saw the salad dressing!"
+                },
+                {
+                    setup: "What do you call cheese that isn't yours?",
+                    punchline: "Nacho cheese!"
+                },
+                {
+                    setup: "Why did the banana go to the doctor?",
+                    punchline: "It wasn't peeling well!"
+                },
+                {
+                    setup: "What do you call a nosy pepper?",
+                    punchline: "Jalapeño business!"
+                },
+                {
+                    setup: "Why did the coffee file a police report?",
+                    punchline: "It got mugged!"
+                },
+                {
+                    setup: "What's orange and sounds like a parrot?",
+                    punchline: "A carrot!"
+                }
+            ]
+        };
+
+        // Game state
+        let currentJoke = '';
+        let currentCategory = '';
+        let favorites = [];
+        let stats = {
+            jokesTold: 0,
+            loved: 0,
+            totalRating: 0,
+            ratingCount: 0
+        };
+
+        // Generate joke
+        function generateJoke() {
+            const category = document.getElementById('categorySelect').value;
+            let jokePool = [];
+            
+            if (category === 'all') {
+                // Combine all categories
+                Object.values(jokes).forEach(categoryJokes => {
+                    jokePool = jokePool.concat(categoryJokes);
+                });
+            } else {
+                jokePool = jokes[category] || [];
+            }
+            
+            if (jokePool.length === 0) {
+                currentJoke = { setup: "Oops!", punchline: "No jokes available for this category!" };
+                currentCategory = 'none';
+            } else {
+                const randomIndex = Math.floor(Math.random() * jokePool.length);
+                currentJoke = jokePool[randomIndex];
+                currentCategory = category === 'all' ? 'mixed' : category;
+            }
+            
+            displayJoke();
+            stats.jokesTold++;
+            updateStats();
+            resetRating();
+        }
+
+        // Display the current joke
+        function displayJoke() {
+            const display = document.getElementById('jokeDisplay');
+            
+            if (typeof currentJoke === 'string') {
+                // One-liner joke
+                display.innerHTML = `
+                    <div>
+                        <div class="joke-text">"${currentJoke}"</div>
+                        <div class="category-tag">${getCategoryEmoji(currentCategory)} ${currentCategory.toUpperCase()}</div>
+                    </div>
+                `;
+            } else {
+                // Setup and punchline joke
+                display.innerHTML = `
+                    <div>
+                        <div class="joke-text">
+                            <div class="setup">"${currentJoke.setup}"</div>
+                            <div class="punchline">"${currentJoke.punchline}"</div>
+                        </div>
+                        <div class="category-tag">${getCategoryEmoji(currentCategory)} ${currentCategory.toUpperCase()}</div>
+                    </div>
+                `;
+            }
+        }
+
+        // Get category emoji
+        function getCategoryEmoji(category) {
+            const emojis = {
+                dad: '👨',
+                puns: '🎭',
+                oneliners: '⚡',
+                knockknock: '🚪',
+                clean: '😇',
+                nerdy: '🤓',
+                animals: '🐾',
+                food: '🍕',
+                mixed: '🎲',
+                none: '❓'
+            };
+            return emojis[category] || '😂';
+        }
+
+        // Like the current joke
+        function likeJoke() {
+            if (currentJoke && !favorites.some(fav => JSON.stringify(fav) === JSON.stringify(currentJoke))) {
+                favorites.push(currentJoke);
+                stats.loved++;
+                updateStats();
+                updateFavorites();
+                showNotification('❤️ Added to favorites!');
+            }
+        }
+
+        // Copy the current joke
+        function copyJoke() {
+            if (currentJoke) {
+                const jokeText = typeof currentJoke === 'string' 
+                    ? currentJoke 
+                    : `${currentJoke.setup} ${currentJoke.punchline}`;
+                    
+                navigator.clipboard.writeText(jokeText).then(() => {
+                    showNotification('📋 Copied to clipboard!');
+                }).catch(() => {
+                    // Fallback for older browsers
+                    const textArea = document.createElement('textarea');
+                    textArea.value = jokeText;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    showNotification('📋 Copied to clipboard!');
+                });
+            }
+        }
+
+        // Share the current joke
+        function shareJoke() {
+            if (currentJoke && navigator.share) {
+                const jokeText = typeof currentJoke === 'string' 
+                    ? currentJoke 
+                    : `${currentJoke.setup} ${currentJoke.punchline}`;
+                    
+                navigator.share({
+                    title: 'Check out this joke!',
+                    text: jokeText,
+                    url: window.location.href
+                });
+            } else {
+                copyJoke();
+            }
+        }
+
+        // Rate joke
+        function rateJoke(rating) {
+            const stars = document.querySelectorAll('.star');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+            
+            stats.totalRating += rating;
+            stats.ratingCount++;
+            updateStats();
+            showNotification(`Thanks for rating! ${rating}/5 stars`);
+        }
+
+        // Reset rating display
+        function resetRating() {
+            const stars = document.querySelectorAll('.star');
+            stars.forEach(star => star.classList.remove('active'));
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('jokesCount').textContent = stats.jokesTold;
+            document.getElementById('lovedCount').textContent = stats.loved;
+            
+            const avgRating = stats.ratingCount > 0 
+                ? (stats.totalRating / stats.ratingCount).toFixed(1)
+                : '0';
+            document.getElementById('avgRating').textContent = avgRating;
+        }
+
+        // Update favorites display
+        function updateFavorites() {
+            const favoritesSection = document.getElementById('favoritesSection');
+            const favoritesList = document.getElementById('favoritesList');
+            
+            if (favorites.length > 0) {
+                favoritesSection.style.display = 'block';
+                favoritesList.innerHTML = favorites.map((joke, index) => {
+                    const jokeText = typeof joke === 'string' 
+                        ? joke 
+                        : `${joke.setup} ${joke.punchline}`;
+                    return `
+                        <div class="favorite-joke" onclick="useFavorite(${index})">
+                            "${jokeText}"
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                favoritesSection.style.display = 'none';
+            }
+        }
+
+        // Use a favorite joke
+        function useFavorite(index) {
+            currentJoke = favorites[index];
+            currentCategory = 'favorite';
+            displayJoke();
+            stats.jokesTold++;
+            updateStats();
+            resetRating();
+        }
+
+        // Show notification
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: rgba(0, 0, 0, 0.8);
+                color: white;
+                padding: 15px 20px;
+                border-radius: 10px;
+                z-index: 1000;
+                animation: slideIn 0.3s ease;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 2000);
+        }
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Initialize
+        updateStats();
+        updateFavorites();
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                generateJoke();
+            }
+        });
+
+        // Generate initial joke
+        generateJoke();
+    </script>
+</body>
+</html>

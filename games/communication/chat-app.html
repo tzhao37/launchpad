@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comfort Chat - Your Friendly Companion</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .chat-container {
+            max-width: 800px;
+            margin: 20px auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            height: calc(100vh - 40px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .chat-header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+            font-weight: 300;
+        }
+
+        .chat-header p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.bot {
+            text-align: left;
+        }
+
+        .message-content {
+            display: inline-block;
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e9ecef;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            opacity: 0.6;
+            margin-top: 5px;
+            display: block;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 15px 20px;
+            background: white;
+            border-radius: 20px;
+            border: 1px solid #e9ecef;
+            max-width: 70%;
+            margin-bottom: 20px;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+            border-radius: 0 0 20px 20px;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+            resize: none;
+            min-height: 50px;
+            max-height: 120px;
+            font-family: inherit;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .send-button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            min-width: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-button:active {
+            transform: translateY(0);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .welcome-message h2 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .welcome-message p {
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .suggestions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .suggestion-chip {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            font-size: 0.9rem;
+        }
+
+        .suggestion-chip:hover {
+            background: rgba(102, 126, 234, 0.2);
+            transform: translateY(-1px);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .emoji {
+            font-size: 1.2em;
+            margin-right: 5px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .chat-container {
+                margin: 10px;
+                height: calc(100vh - 20px);
+            }
+            
+            .message-content {
+                max-width: 85%;
+            }
+            
+            .chat-header h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* Scrollbar Styling */
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>🤗 Comfort Chat</h1>
+            <p>Your friendly companion, always here to listen and support you</p>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome-message">
+                <h2>Welcome! 👋</h2>
+                <p>I'm here to chat with you and provide comfort whenever you need it. Feel free to share anything on your mind - I'm listening!</p>
+                <p>You can ask me about:</p>
+                <div class="suggestions">
+                    <div class="suggestion-chip" onclick="sendSuggestion('How are you feeling today?')">How are you feeling today?</div>
+                    <div class="suggestion-chip" onclick="sendSuggestion('I need some encouragement')">I need some encouragement</div>
+                    <div class="suggestion-chip" onclick="sendSuggestion('Tell me a joke')">Tell me a joke</div>
+                    <div class="suggestion-chip" onclick="sendSuggestion('I\'m feeling stressed')">I'm feeling stressed</div>
+                    <div class="suggestion-chip" onclick="sendSuggestion('I need advice')">I need advice</div>
+                    <div class="suggestion-chip" onclick="sendSuggestion('I\'m feeling lonely')">I'm feeling lonely</div>
+                    <div class="suggestion-chip" onclick="sendSuggestion('I\'m tired')">I'm tired</div>
+                    <div class="suggestion-chip" onclick="sendSuggestion('I need motivation')">I need motivation</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="typing-dots">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+        
+        <div class="chat-input-container">
+            <div class="chat-input-wrapper">
+                <textarea 
+                    id="chatInput" 
+                    class="chat-input" 
+                    placeholder="Type your message here..."
+                    rows="1"
+                ></textarea>
+                <button id="sendButton" class="send-button" onclick="sendMessage()">
+                    ➤
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced AI-like responses database
+        const responses = {
+            greetings: [
+                "Hello! 😊 How are you doing today?",
+                "Hi there! 🌟 It's great to see you!",
+                "Hey! 💫 How's your day going?",
+                "Welcome back! 🤗 How can I help you today?",
+                "Hello! ✨ I'm here to chat and support you!",
+                "Hi! 🌸 How has your day been so far?",
+                "Hey there! 💙 I'm glad you're here!",
+                "Welcome! 🌈 What's on your mind today?",
+                "Hello! 🎉 How can I be of help to you?",
+                "Hi! 🌺 It's wonderful to connect with you!"
+            ],
+            feelings: [
+                "I'm here to listen. 💙 How are you really feeling?",
+                "Your feelings are valid. 🌸 What's on your mind?",
+                "I care about how you're doing. 💕 Tell me more.",
+                "It's okay to not be okay. 🌺 What's troubling you?",
+                "I want to understand what you're going through. 🤗",
+                "Your emotions matter. 💫 What's weighing on your heart?",
+                "I'm listening with compassion. 🌸 Share what you need to.",
+                "You don't have to face this alone. 💙 I'm here.",
+                "What's been on your mind lately? 🌟",
+                "I'm curious about your experience. 💕 Tell me more."
+            ],
+            encouragement: [
+                "You're doing amazing! ⭐ Keep going!",
+                "You have so much strength within you. 💪",
+                "Every step forward is progress. 🌱",
+                "You're capable of great things! ✨",
+                "Believe in yourself - you've got this! 🚀",
+                "Your resilience is inspiring. 🌟",
+                "You're making positive changes. 🌈",
+                "Your potential is limitless. 💫",
+                "You're stronger than you realize. 💪",
+                "Keep believing in yourself. ✨",
+                "You're on the right path. 🌱",
+                "Your efforts are paying off. 🎯",
+                "You're growing every day. 🌸",
+                "You have what it takes. 💙",
+                "Your journey is unique and valuable. 🌟"
+            ],
+            stress: [
+                "Take a deep breath. 🌬️ You're going to be okay.",
+                "It's okay to take things one step at a time. 🐌",
+                "Remember to be kind to yourself. 💝",
+                "This feeling will pass. 🌅 You're stronger than you know.",
+                "Try to focus on what you can control. 🎯",
+                "Breathe deeply and slowly. 🌬️ You're safe right now.",
+                "One moment at a time. ⏰ You're doing great.",
+                "It's okay to feel overwhelmed. 🌸 Take your time.",
+                "You don't have to figure everything out right now. 💙",
+                "This stress won't last forever. 🌅",
+                "Focus on your breathing. 🌬️ In and out.",
+                "You're handling this better than you think. 💪",
+                "It's okay to ask for help. 🤗",
+                "You're not alone in feeling this way. 💕",
+                "Take it easy on yourself. 🌺"
+            ],
+            jokes: [
+                "Why don't scientists trust atoms? Because they make up everything! 😄",
+                "What do you call a fake noodle? An impasta! 🍝",
+                "Why did the scarecrow win an award? Because he was outstanding in his field! 🌾",
+                "What do you call a bear with no teeth? A gummy bear! 🐻",
+                "Why don't eggs tell jokes? They'd crack each other up! 🥚",
+                "What do you call a fish wearing a bowtie? So-fish-ticated! 🐠",
+                "Why did the math book look so sad? Because it had too many problems! 📚",
+                "What do you call a can opener that doesn't work? A can't opener! 🥫",
+                "Why did the cookie go to the doctor? Because it was feeling crumbly! 🍪",
+                "What do you call a bear with no teeth and no ears? A gummy bear! 🐻",
+                "Why don't skeletons fight each other? They don't have the guts! 💀",
+                "What do you call a dinosaur that crashes his car? Tyrannosaurus wrecks! 🦖",
+                "Why did the golfer bring two pairs of pants? In case he got a hole in one! ⛳",
+                "What do you call a fake noodle? An impasta! 🍝",
+                "Why did the scarecrow win an award? Because he was outstanding in his field! 🌾"
+            ],
+            gratitude: [
+                "Thank you for sharing with me! 💖",
+                "I appreciate you opening up to me. 🌸",
+                "You're wonderful for being so honest. ✨",
+                "Thank you for trusting me with your thoughts. 🤗",
+                "I'm grateful for our conversation. 💕",
+                "Thank you for being you. 🌟",
+                "I appreciate your vulnerability. 💙",
+                "Thank you for letting me be part of your journey. 🌸",
+                "You're amazing for sharing your heart. 💫",
+                "Thank you for this meaningful conversation. 🤗"
+            ],
+            advice: [
+                "Sometimes the best thing you can do is take a step back and breathe. 🌬️",
+                "Remember that progress isn't always linear - it's okay to have ups and downs. 📈",
+                "Try to focus on what you can control, and let go of what you can't. 🎯",
+                "Self-care isn't selfish - it's necessary. 💝",
+                "It's okay to set boundaries and say no when you need to. 🛡️",
+                "Sometimes the smallest step forward is the biggest victory. 🌱",
+                "You don't have to have it all figured out right now. 🌟",
+                "Trust your instincts - you know yourself better than anyone. 💫",
+                "It's okay to ask for help when you need it. 🤗",
+                "Remember that you're doing the best you can with what you have. 💪"
+            ],
+            questions: [
+                "What's something that made you smile today? 😊",
+                "What's been the highlight of your week so far? ⭐",
+                "What's something you're looking forward to? 🌟",
+                "What's been challenging for you lately? 💙",
+                "What's something you're grateful for right now? 🙏",
+                "What's a goal you're working towards? 🎯",
+                "What's something that's been on your mind? 💭",
+                "What's something you'd like to improve about yourself? 🌱",
+                "What's something that brings you joy? ✨",
+                "What's something you're proud of? 🏆"
+            ],
+            motivation: [
+                "You have the power to create positive change in your life. 💪",
+                "Every expert was once a beginner. 🌱",
+                "Your potential is greater than any obstacle. ⭐",
+                "The only way to do great work is to love what you do. ❤️",
+                "Success is not final, failure is not fatal - it's the courage to continue that counts. 🚀",
+                "You are capable of amazing things. ✨",
+                "Your dreams are valid and achievable. 🌟",
+                "You have everything you need to succeed. 💫",
+                "Every day is a new opportunity to grow. 🌸",
+                "You're stronger than any challenge you face. 💪"
+            ],
+            comfort: [
+                "It's okay to not be okay. You don't have to have it all together. 💙",
+                "You're not alone in feeling this way. Many people understand. 🤗",
+                "It's okay to take your time. Healing isn't a race. 🐌",
+                "You're doing better than you think you are. 💫",
+                "It's okay to cry. Tears are healing. 💧",
+                "You don't have to be perfect. You're enough as you are. ✨",
+                "It's okay to rest. You deserve peace. 😴",
+                "You're not a burden. Your feelings matter. 💕",
+                "It's okay to be vulnerable. It takes courage. 💪",
+                "You're worthy of love and care. 💖"
+            ],
+            default: [
+                "I'm here to listen and support you. 💙",
+                "Tell me more about that. 🌟",
+                "I care about what you have to say. 💕",
+                "You're not alone in this. 🤗",
+                "I'm listening with an open heart. 💝",
+                "That's interesting. Can you tell me more? 🤔",
+                "I want to understand your perspective. 💭",
+                "Thank you for sharing that with me. 🙏",
+                "I'm here for you. 💙",
+                "What's on your mind? 💭",
+                "I'm curious to hear more. 🌟",
+                "That sounds important. Tell me more. 💕",
+                "I'm listening. 💙",
+                "What's your experience with that? 🤔",
+                "I appreciate you opening up to me. 🌸"
+            ]
+        };
+
+        // Enhanced comfort phrases for different situations
+        const comfortPhrases = {
+            sad: [
+                "It's okay to feel sad. Your emotions are valid. 💙",
+                "I'm here for you, even in the difficult moments. 🌸",
+                "You don't have to go through this alone. 💕",
+                "It's okay to not be okay. Take your time. 🌺",
+                "Sadness is a natural part of being human. 💙",
+                "Your feelings are temporary, but your strength is permanent. 💪",
+                "It's okay to cry. Tears can be healing. 💧",
+                "You're not weak for feeling this way. 💫",
+                "This pain won't last forever. 🌅",
+                "You're allowed to feel whatever you're feeling. 💙"
+            ],
+            anxious: [
+                "Take a deep breath. You're safe right now. 🌬️",
+                "One moment at a time. You're doing great. ⏰",
+                "Focus on what you can control. You've got this. 🎯",
+                "This feeling will pass. You're stronger than anxiety. 💪",
+                "Breathe in for 4, hold for 4, breathe out for 4. 🌬️",
+                "You're not in danger right now. You're safe. 🛡️",
+                "Anxiety is just your body's way of trying to protect you. 💙",
+                "Ground yourself - what can you see, hear, touch? 🌍",
+                "This anxiety won't last forever. 🌅",
+                "You've survived 100% of your bad days so far. 💪"
+            ],
+            lonely: [
+                "You're not alone. I'm here with you. 🤗",
+                "Your presence matters in this world. ✨",
+                "You are loved and valued. 💖",
+                "Connection is always possible. 🌟",
+                "Loneliness is a feeling, not a fact. 💫",
+                "You're worthy of love and belonging. 💕",
+                "Your voice matters. Your story matters. 📖",
+                "You're not invisible. You're seen. 👁️",
+                "Connection starts with being kind to yourself. 💙",
+                "You're not alone in feeling alone. 🤗"
+            ],
+            tired: [
+                "Rest is not a sign of weakness. It's self-care. 😴",
+                "You deserve to take breaks. Be gentle with yourself. 🌸",
+                "Listen to your body. It knows what you need. 💙",
+                "It's okay to slow down. You're doing enough. 🐌",
+                "You don't have to be productive all the time. 💤",
+                "Rest is productive. Your body needs it. 😴",
+                "It's okay to say no to things that drain you. 🛡️",
+                "You're not lazy, you're recharging. 🔋",
+                "Take care of yourself first. You matter. 💝",
+                "Your worth isn't measured by your productivity. 💫"
+            ],
+            angry: [
+                "Your anger is valid. It's okay to feel this way. 🔥",
+                "Anger often masks other emotions. What's underneath? 💭",
+                "It's okay to be angry, but don't let it consume you. 💙",
+                "Take a moment to breathe before reacting. 🌬️",
+                "Your feelings are real, but they don't define you. 💫",
+                "It's okay to step away and cool down. 🧊",
+                "Anger can be a sign that something needs to change. 🔧",
+                "You're allowed to be upset. 💙",
+                "Try to express your anger in healthy ways. 💪",
+                "This anger won't last forever. 🌅"
+            ],
+            overwhelmed: [
+                "It's okay to feel overwhelmed. This is a lot. 💙",
+                "Take it one step at a time. You don't have to do everything at once. 🐌",
+                "Break it down into smaller, manageable pieces. 📝",
+                "You don't have to figure everything out right now. 💭",
+                "It's okay to ask for help. 🤗",
+                "You're doing the best you can with what you have. 💪",
+                "This feeling will pass. You're stronger than you know. 💫",
+                "Focus on just the next right thing. 🎯",
+                "You don't have to be perfect. Good enough is enough. ✨",
+                "Take a deep breath. You're going to be okay. 🌬️"
+            ],
+            confused: [
+                "It's okay to not have all the answers. 💭",
+                "Confusion is often a sign of growth. 🌱",
+                "You don't have to figure everything out right now. 💙",
+                "Sometimes the best thing to do is to sit with the uncertainty. 🤔",
+                "It's okay to take your time to understand. ⏰",
+                "Confusion can be a stepping stone to clarity. 💡",
+                "You're not alone in feeling uncertain. 🤗",
+                "Trust that clarity will come when you're ready. 💫",
+                "It's okay to ask questions. 🤔",
+                "Sometimes the journey is more important than the destination. 🛤️"
+            ]
+        };
+
+        let isTyping = false;
+
+        // Initialize chat
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatInput = document.getElementById('chatInput');
+            const sendButton = document.getElementById('sendButton');
+
+            // Auto-resize textarea
+            chatInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+            });
+
+            // Send message on Enter (but allow Shift+Enter for new line)
+            chatInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // Focus on input when page loads
+            chatInput.focus();
+        });
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            // Add user message
+            addMessage(message, 'user');
+            input.value = '';
+            input.style.height = 'auto';
+
+            // Show typing indicator
+            showTypingIndicator();
+
+            // Generate response after a short delay
+            setTimeout(() => {
+                hideTypingIndicator();
+                const response = generateResponse(message);
+                addMessage(response, 'bot');
+            }, 1000 + Math.random() * 1000); // Random delay between 1-2 seconds
+        }
+
+        function sendSuggestion(text) {
+            addMessage(text, 'user');
+            showTypingIndicator();
+            
+            setTimeout(() => {
+                hideTypingIndicator();
+                const response = generateResponse(text);
+                addMessage(response, 'bot');
+            }, 800 + Math.random() * 800);
+        }
+
+        function addMessage(text, sender) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            messageDiv.innerHTML = `
+                <div class="message-content">${text}</div>
+                <span class="message-time">${time}</span>
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            indicator.style.display = 'block';
+            document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            indicator.style.display = 'none';
+        }
+
+        function generateResponse(message) {
+            const lowerMessage = message.toLowerCase();
+            
+            // Enhanced pattern matching with more context
+            if (lowerMessage.includes('how are you') || lowerMessage.includes('how do you do') || lowerMessage.includes('are you ok')) {
+                return getRandomResponse(responses.greetings);
+            }
+            
+            if (lowerMessage.includes('feeling') || lowerMessage.includes('feel') || lowerMessage.includes('emotion')) {
+                return getRandomResponse(responses.feelings);
+            }
+            
+            if (lowerMessage.includes('encouragement') || lowerMessage.includes('motivation') || lowerMessage.includes('encourage') || lowerMessage.includes('motivate')) {
+                return getRandomResponse(responses.encouragement);
+            }
+            
+            if (lowerMessage.includes('stress') || lowerMessage.includes('stressed') || lowerMessage.includes('anxiety') || lowerMessage.includes('worried') || lowerMessage.includes('overwhelm')) {
+                return getRandomResponse(responses.stress);
+            }
+            
+            if (lowerMessage.includes('joke') || lowerMessage.includes('funny') || lowerMessage.includes('humor') || lowerMessage.includes('laugh')) {
+                return getRandomResponse(responses.jokes);
+            }
+            
+            if (lowerMessage.includes('advice') || lowerMessage.includes('help') || lowerMessage.includes('suggestion')) {
+                return getRandomResponse(responses.advice);
+            }
+            
+            if (lowerMessage.includes('question') || lowerMessage.includes('ask') || lowerMessage.includes('curious')) {
+                return getRandomResponse(responses.questions);
+            }
+            
+            if (lowerMessage.includes('motivation') || lowerMessage.includes('inspire') || lowerMessage.includes('goal')) {
+                return getRandomResponse(responses.motivation);
+            }
+            
+            if (lowerMessage.includes('sad') || lowerMessage.includes('depressed') || lowerMessage.includes('down') || lowerMessage.includes('blue')) {
+                return getRandomResponse(comfortPhrases.sad);
+            }
+            
+            if (lowerMessage.includes('anxious') || lowerMessage.includes('nervous') || lowerMessage.includes('panic') || lowerMessage.includes('fear')) {
+                return getRandomResponse(comfortPhrases.anxious);
+            }
+            
+            if (lowerMessage.includes('lonely') || lowerMessage.includes('alone') || lowerMessage.includes('isolated') || lowerMessage.includes('loneliness')) {
+                return getRandomResponse(comfortPhrases.lonely);
+            }
+            
+            if (lowerMessage.includes('tired') || lowerMessage.includes('exhausted') || lowerMessage.includes('sleep') || lowerMessage.includes('fatigue')) {
+                return getRandomResponse(comfortPhrases.tired);
+            }
+            
+            if (lowerMessage.includes('angry') || lowerMessage.includes('mad') || lowerMessage.includes('furious') || lowerMessage.includes('rage')) {
+                return getRandomResponse(comfortPhrases.angry);
+            }
+            
+            if (lowerMessage.includes('overwhelmed') || lowerMessage.includes('too much') || lowerMessage.includes('drowning')) {
+                return getRandomResponse(comfortPhrases.overwhelmed);
+            }
+            
+            if (lowerMessage.includes('confused') || lowerMessage.includes('uncertain') || lowerMessage.includes('unsure') || lowerMessage.includes('lost')) {
+                return getRandomResponse(comfortPhrases.confused);
+            }
+            
+            if (lowerMessage.includes('thank') || lowerMessage.includes('thanks') || lowerMessage.includes('grateful')) {
+                return getRandomResponse(responses.gratitude);
+            }
+            
+            // Default response
+            return getRandomResponse(responses.default);
+        }
+
+        function getRandomResponse(responseArray) {
+            return responseArray[Math.floor(Math.random() * responseArray.length)];
+        }
+    </script>
+</body>
+</html> 

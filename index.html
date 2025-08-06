@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 Tanner's Game Collection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 0;
+        }
+
+        .header h1 {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            background: linear-gradient(45deg, #fff, #4a90e2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .stats-bar {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-item:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4a90e2;
+            display: block;
+        }
+
+        .category-section {
+            margin-bottom: 50px;
+        }
+
+        .category-title {
+            font-size: 2rem;
+            margin-bottom: 25px;
+            text-align: center;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .category-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 3px;
+            background: linear-gradient(45deg, #4a90e2, #357abd);
+            border-radius: 2px;
+        }
+
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+        }
+
+        .game-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .game-card:hover::before {
+            left: 100%;
+        }
+
+        .game-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .game-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .game-title {
+            font-size: 1.4rem;
+            margin-bottom: 12px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .game-description {
+            opacity: 0.9;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .play-btn {
+            background: linear-gradient(45deg, #4a90e2, #357abd);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            font-weight: 500;
+        }
+
+        .play-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(74, 144, 226, 0.4);
+            background: linear-gradient(45deg, #357abd, #4a90e2);
+        }
+
+
+
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .search-bar {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .search-input {
+            width: 100%;
+            max-width: 400px;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .search-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.3);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.5rem;
+            }
+            
+            .games-grid {
+                grid-template-columns: 1fr;
+            }
+            
+
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeInUp 0.6s ease forwards;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+                                            <div class="header">
+             <h1>🎮 Tanner's Game Collection</h1>
+             <p>Your complete gaming hub with 15 games and applications</p>
+         </div>
+
+        <div class="search-bar">
+            <input type="text" class="search-input" placeholder="🔍 Search games..." id="searchInput">
+        </div>
+
+        <div class="stats-bar">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-number" id="totalGames">0</span>
+                    <div>Total Games</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" id="categories">0</span>
+                    <div>Categories</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" id="uptime">0</span>
+                    <div>Seconds Running</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" id="gamesPlayed">0</span>
+                    <div>Games Played</div>
+                </div>
+            </div>
+        </div>
+
+                          <!-- Action Games -->
+         <div class="category-section" data-category="action">
+             <h2 class="category-title">🎯 Action & FPS Games</h2>
+             <div class="games-grid">
+                 <div class="game-card" data-game="games/action/fighter-jet-battle.html" data-title="Fighter Jet Battle">
+                     <div class="game-icon">✈️</div>
+                     <div class="game-title">Fighter Jet Battle</div>
+                     <div class="game-description">
+                         First-person 3D fighter jet combat with realistic flight controls, level progression, 
+                         and intense dogfighting action. Features health bar, experience system, and dynamic difficulty!
+                     </div>
+                     <button class="play-btn">Take Flight</button>
+                 </div>
+
+                 <div class="game-card" data-game="games/action/space-shooter.html" data-title="Space Shooter">
+                     <div class="game-icon">🚀</div>
+                     <div class="game-title">Space Shooter</div>
+                     <div class="game-description">
+                         Classic space shooter with smooth controls, particle explosions, and progressive difficulty! 
+                         Pilot your ship, destroy enemies, and survive as long as possible in this arcade-style adventure.
+                     </div>
+                     <button class="play-btn">Launch</button>
+                 </div>
+
+                                   <div class="game-card" data-game="games/action/hockey-puck-dash.html" data-title="Hockey Puck Dash">
+                      <div class="game-icon">🏒</div>
+                      <div class="game-title">Hockey Puck Dash</div>
+                      <div class="game-description">
+                          Hockey-themed Flappy Bird! Navigate your puck through hockey sticks, complete with menu system, 
+                          high score tracking, and particle effects. Challenge yourself to beat your best score!
+                      </div>
+                      <button class="play-btn">Hit the Ice</button>
+                  </div>
+
+                                     <div class="game-card" data-game="games/action/superhero-clash.html" data-title="Superhero Clash">
+                       <div class="game-icon">🦸</div>
+                       <div class="game-title">Superhero Clash</div>
+                       <div class="game-description">
+                           Epic superhero action game! Fly through the city, shoot laser beams at villains, collect power-ups, 
+                           and save the world. Features progressive difficulty, health system, and explosive combat!
+                       </div>
+                       <button class="play-btn">Save the City</button>
+                   </div>
+
+                                       <div class="game-card" data-game="games/action/3d-racing.html" data-title="First Person Racing 3D">
+                        <div class="game-icon">🏎️</div>
+                        <div class="game-title">First Person Racing 3D</div>
+                        <div class="game-description">
+                            Immersive first-person cockpit racing! Experience realistic dashboard, steering wheel animation, 
+                            side mirrors, and 3D road perspective. Navigate traffic with true depth perception and racing physics!
+                        </div>
+                        <button class="play-btn">Start Race</button>
+                    </div>
+
+                    <div class="game-card" data-game="games/action/3d-fps-world.html" data-title="3D Open World FPS">
+                        <div class="game-icon">🎯</div>
+                        <div class="game-title">3D Open World FPS</div>
+                        <div class="game-description">
+                            Explore a massive 3D city with realistic buildings, streets, and first-person perspective! 
+                            Walk through urban environments with proper gravity, smooth mouse controls, and immersive 3D world.
+                        </div>
+                        <button class="play-btn">Explore the City</button>
+                    </div>
+
+                    <div class="game-card" data-game="games/action/battle-royale-satellite.html" data-title="Battle Royale Satellite">
+                        <div class="game-icon">🛰️</div>
+                        <div class="game-title">Battle Royale Satellite</div>
+                        <div class="game-description">
+                            Fortnite-style battle royale with flat satellite view! 100 players, shrinking storm, building mechanics, 
+                            weapons, and AI enemies. Last player standing wins in this top-down tactical shooter!
+                        </div>
+                        <button class="play-btn">Drop In</button>
+                    </div>
+
+               </div>
+         </div>
+
+
+
+                 <!-- Strategy Games -->
+         <div class="category-section" data-category="strategy">
+             <h2 class="category-title">🏰 Strategy & Defense</h2>
+             <div class="games-grid">
+                 <div class="game-card" data-game="games/strategy/tower-defense-advanced.html" data-title="Tower Defense Advanced">
+                     <div class="game-icon">⚔️</div>
+                     <div class="game-title">Tower Defense Advanced</div>
+                     <div class="game-description">
+                         Advanced tower defense with enhanced graphics, more towers, and complex strategies.
+                     </div>
+                     <button class="play-btn">Play Now</button>
+                 </div>
+             </div>
+         </div>
+
+                 <!-- Arcade Games -->
+         <div class="category-section" data-category="arcade">
+             <h2 class="category-title">🎮 Arcade & Classic</h2>
+             <div class="games-grid">
+                 <div class="game-card" data-game="games/arcade/blackjack.html" data-title="Blackjack">
+                     <div class="game-icon">🃏</div>
+                     <div class="game-title">Blackjack</div>
+                     <div class="game-description">
+                         Classic card game of blackjack with realistic gameplay and scoring.
+                     </div>
+                     <button class="play-btn">Play Now</button>
+                 </div>
+
+                 <div class="game-card" data-game="games/arcade/blackjack-multiplayer.html" data-title="Blackjack Multiplayer">
+                     <div class="game-icon">👥</div>
+                     <div class="game-title">Blackjack Multiplayer</div>
+                     <div class="game-description">
+                         Multiplayer blackjack game for playing with friends online.
+                     </div>
+                     <button class="play-btn">Play Now</button>
+                 </div>
+             </div>
+         </div>
+
+        <!-- Creative Tools -->
+        <div class="category-section" data-category="creative">
+            <h2 class="category-title">🎨 Creative & Tools</h2>
+            <div class="games-grid">
+                <div class="game-card" data-game="games/creative/movie-maker.html" data-title="Movie Maker">
+                    <div class="game-icon">🎬</div>
+                    <div class="game-title">Movie Maker</div>
+                    <div class="game-description">
+                        Create and edit movies with this interactive movie making tool.
+                    </div>
+                    <button class="play-btn">Create Now</button>
+                </div>
+
+                <div class="game-card" data-game="games/creative/noise-meter.html" data-title="Noise Meter">
+                    <div class="game-icon">📊</div>
+                    <div class="game-title">Noise Meter</div>
+                    <div class="game-description">
+                        Measure and monitor sound levels with this interactive noise meter.
+                    </div>
+                    <button class="play-btn">Use Tool</button>
+                </div>
+
+                <div class="game-card" data-game="games/creative/pickup-lines.html" data-title="Pickup Lines">
+                    <div class="game-icon">💝</div>
+                    <div class="game-title">Pickup Lines</div>
+                    <div class="game-description">
+                        Generate creative pickup lines and conversation starters.
+                    </div>
+                    <button class="play-btn">Generate</button>
+                </div>
+
+                <div class="game-card" data-game="games/creative/ice-rink-tycoon-visual.html" data-title="Ice Rink Tycoon">
+                    <div class="game-icon">⛸️</div>
+                    <div class="game-title">Ice Rink Tycoon</div>
+                    <div class="game-description">
+                        Manage and build your own ice rink in this tycoon simulation game.
+                    </div>
+                    <button class="play-btn">Play Now</button>
+                </div>
+
+                <div class="game-card" data-game="games/creative/joke-generator.html" data-title="Joke Generator">
+                    <div class="game-icon">😂</div>
+                    <div class="game-title">Joke Generator</div>
+                    <div class="game-description">
+                        Get ready to laugh with the best jokes ever! Features dad jokes, puns, one-liners, and more categories with rating system and favorites.
+                    </div>
+                    <button class="play-btn">Tell Jokes</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Communication -->
+        <div class="category-section" data-category="communication">
+            <h2 class="category-title">💬 Communication</h2>
+            <div class="games-grid">
+                <div class="game-card" data-game="games/communication/chat-app.html" data-title="Chat App">
+                    <div class="game-icon">💬</div>
+                    <div class="game-title">Chat App</div>
+                    <div class="game-description">
+                        Comforting AI chat application with hundreds of responses. 
+                        Get advice, support, and friendly conversation!
+                    </div>
+                    <button class="play-btn">Chat Now</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>🎮 All games run locally in your browser - no server required!</p>
+            <p>🚀 Click any game to start playing immediately</p>
+        </div>
+    </div>
+
+
+
+    <script>
+        class GameCollection {
+            constructor() {
+                this.startTime = Date.now();
+                this.gamesPlayed = 0;
+                this.games = [
+                                                                                                                                                                                                                                                           // Action & FPS
+                       { file: 'games/action/fighter-jet-battle.html', title: 'Fighter Jet Battle', category: 'action' },
+                       { file: 'games/action/space-shooter.html', title: 'Space Shooter', category: 'action' },
+                       { file: 'games/action/hockey-puck-dash.html', title: 'Hockey Puck Dash', category: 'action' },
+                       { file: 'games/action/superhero-clash.html', title: 'Superhero Clash', category: 'action' },
+                                               { file: 'games/action/3d-racing.html', title: 'First Person Racing 3D', category: 'action' },
+            { file: 'games/action/3d-fps-world.html', title: '3D Open World FPS', category: 'action' },
+            { file: 'games/action/battle-royale-satellite.html', title: 'Battle Royale Satellite', category: 'action' },
+
+                    
+                                         // Strategy
+                     { file: 'games/strategy/tower-defense-advanced.html', title: 'Tower Defense Advanced', category: 'strategy' },
+                    
+                                         // Arcade
+                     { file: 'games/arcade/blackjack.html', title: 'Blackjack', category: 'arcade' },
+                     { file: 'games/arcade/blackjack-multiplayer.html', title: 'Blackjack Multiplayer', category: 'arcade' },
+                    
+                    // Creative
+                    { file: 'games/creative/movie-maker.html', title: 'Movie Maker', category: 'creative' },
+                    { file: 'games/creative/noise-meter.html', title: 'Noise Meter', category: 'creative' },
+                    { file: 'games/creative/pickup-lines.html', title: 'Pickup Lines', category: 'creative' },
+                    { file: 'games/creative/ice-rink-tycoon-visual.html', title: 'Ice Rink Tycoon', category: 'creative' },
+                    { file: 'games/creative/joke-generator.html', title: 'Joke Generator', category: 'creative' },
+                    
+                    // Communication
+                    { file: 'games/communication/chat-app.html', title: 'Chat App', category: 'communication' }
+                ];
+                
+                this.init();
+            }
+            
+            init() {
+                this.updateStats();
+                this.setupEventListeners();
+                this.setupSearch();
+                this.animateCards();
+                setInterval(() => this.updateStats(), 1000);
+            }
+            
+            updateStats() {
+                const uptime = Math.floor((Date.now() - this.startTime) / 1000);
+                document.getElementById('uptime').textContent = uptime;
+                document.getElementById('gamesPlayed').textContent = this.gamesPlayed;
+                document.getElementById('totalGames').textContent = this.games.length;
+                document.getElementById('categories').textContent = 5; // Fixed categories
+            }
+            
+            setupEventListeners() {
+                document.querySelectorAll('.game-card').forEach(card => {
+                    card.addEventListener('click', (e) => {
+                        const gameFile = card.dataset.game;
+                        const gameTitle = card.dataset.title;
+                        this.loadGame(gameFile, gameTitle);
+                    });
+                });
+            }
+            
+            setupSearch() {
+                const searchInput = document.getElementById('searchInput');
+                searchInput.addEventListener('input', (e) => {
+                    const searchTerm = e.target.value.toLowerCase();
+                    this.filterGames(searchTerm);
+                });
+            }
+            
+            filterGames(searchTerm) {
+                const cards = document.querySelectorAll('.game-card');
+                const categories = document.querySelectorAll('.category-section');
+                
+                cards.forEach(card => {
+                    const title = card.querySelector('.game-title').textContent.toLowerCase();
+                    const description = card.querySelector('.game-description').textContent.toLowerCase();
+                    
+                    if (title.includes(searchTerm) || description.includes(searchTerm)) {
+                        card.style.display = 'block';
+                        card.classList.add('fade-in');
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+                
+                // Hide empty categories
+                categories.forEach(category => {
+                    const visibleCards = category.querySelectorAll('.game-card[style*="block"]').length;
+                    if (visibleCards === 0) {
+                        category.style.display = 'none';
+                    } else {
+                        category.style.display = 'block';
+                    }
+                });
+            }
+            
+            animateCards() {
+                const cards = document.querySelectorAll('.game-card');
+                cards.forEach((card, index) => {
+                    card.style.animationDelay = `${index * 0.1}s`;
+                    card.classList.add('fade-in');
+                });
+            }
+            
+            loadGame(gameFile, title) {
+                this.gamesPlayed++;
+                
+                // Open game in new tab with a descriptive title
+                const newTab = window.open(gameFile, '_blank');
+                
+                // Optional: Focus the new tab if possible
+                if (newTab) {
+                    newTab.focus();
+                } else {
+                    // If popup was blocked, show a message
+                    alert(`Please allow popups for this site to open ${title} in a new tab!`);
+                }
+            }
+            
+        }
+        
+        // Initialize Game Collection
+        const gameCollection = new GameCollection();
+    </script>
+</body>
+</html> 

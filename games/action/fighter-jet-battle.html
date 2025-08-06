@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fighter Jet Battle</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+            cursor: none;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            border: 2px solid #00ff00;
+            border-radius: 0;
+            z-index: 100;
+            pointer-events: none;
+            box-shadow: 0 0 10px #00ff00;
+        }
+        
+        #crosshair.locked {
+            border-color: #ff0000;
+            box-shadow: 0 0 20px #ff0000;
+            animation: pulse 0.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #00ff00;
+            font-size: 18px;
+            z-index: 100;
+            text-shadow: 0 0 10px #00ff00;
+        }
+        
+        #minimap {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 200px;
+            height: 200px;
+            border: 2px solid #00ff00;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: #00ffff;
+            font-size: 14px;
+            z-index: 100;
+            text-shadow: 0 0 5px #00ffff;
+        }
+        
+        #ammoBar {
+            position: absolute;
+            bottom: 80px;
+            right: 20px;
+            width: 200px;
+            height: 20px;
+            border: 2px solid #00ff00;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+        }
+        
+        #ammoFill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00);
+            width: 100%;
+            transition: width 0.2s;
+        }
+        
+        #missileCount {
+            position: absolute;
+            bottom: 110px;
+            right: 20px;
+            color: #ffff00;
+            font-size: 16px;
+            z-index: 100;
+            text-shadow: 0 0 10px #ffff00;
+        }
+        
+                 #flareCount {
+             position: absolute;
+             bottom: 140px;
+             right: 20px;
+             color: #ff8800;
+             font-size: 16px;
+             z-index: 100;
+             text-shadow: 0 0 10px #ff8800;
+         }
+         
+         #healthBar {
+             position: absolute;
+             bottom: 50px;
+             right: 20px;
+             width: 200px;
+             height: 20px;
+             border: 2px solid #ff0000;
+             background: rgba(0, 0, 0, 0.7);
+             z-index: 100;
+         }
+         
+         #healthFill {
+             height: 100%;
+             background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00);
+             width: 100%;
+             transition: width 0.3s;
+         }
+         
+         #levelDisplay {
+             position: absolute;
+             top: 20px;
+             right: 250px;
+             color: #00ffff;
+             font-size: 20px;
+             font-weight: bold;
+             z-index: 100;
+             text-shadow: 0 0 15px #00ffff;
+         }
+         
+         #expBar {
+             position: absolute;
+             top: 50px;
+             right: 250px;
+             width: 150px;
+             height: 10px;
+             border: 1px solid #00ffff;
+             background: rgba(0, 0, 0, 0.7);
+             z-index: 100;
+         }
+         
+         #expFill {
+             height: 100%;
+             background: linear-gradient(90deg, #0088ff, #00ffff, #88ffff);
+             width: 0%;
+             transition: width 0.3s;
+         }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="crosshair"></div>
+        
+                 <div id="hud">
+             <div>Health: <span id="health" style="color: #ff6b6b;">100</span>%</div>
+             <div>Altitude: <span id="altitude">5000</span>ft</div>
+             <div>Speed: <span id="speed">450</span> mph</div>
+             <div>Enemies: <span id="enemyCount">5</span></div>
+             <div>Score: <span id="score">0</span></div>
+         </div>
+        
+        <div id="minimap"></div>
+        
+                 <div id="controls">
+             <div>W: Forward Thrust</div>
+             <div>S: Brake/Slow Down</div>
+             <div>A/D: Roll Left/Right</div>
+             <div>Mouse: Look/Pitch Up-Down</div>
+             <div>Click: Shoot</div>
+             <div>Space: Missile</div>
+             <div>E: Flares</div>
+         </div>
+        
+                 <div id="flareCount">Flares: <span id="flares">8</span></div>
+         <div id="missileCount">Missiles: <span id="missiles">12</span></div>
+         <div id="ammoBar">
+             <div id="ammoFill"></div>
+         </div>
+         <div id="healthBar">
+             <div id="healthFill"></div>
+         </div>
+         <div id="levelDisplay">Level: <span id="level">1</span></div>
+         <div id="expBar">
+             <div id="expFill"></div>
+         </div>
+    </div>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        // Game state
+                 let gameState = {
+             player: {
+                 health: 100,
+                 maxHealth: 100,
+                 ammo: 500,
+                 maxAmmo: 500,
+                 missiles: 12,
+                 flares: 8,
+                 speed: 450,
+                 altitude: 5000,
+                 velocity: new THREE.Vector3(),
+                 position: new THREE.Vector3(0, 5000, 0),
+                 rotation: new THREE.Euler(),
+                 level: 1,
+                 experience: 0,
+                 expToNext: 100
+             },
+             enemies: [],
+             projectiles: [],
+             missiles: [],
+             flareParticles: [],
+             score: 0,
+             keys: {},
+             mouse: { x: 0, y: 0 },
+             lockTarget: null,
+             gameRunning: true,
+             difficulty: {
+                 enemySpeed: 1.0,
+                 enemyAccuracy: 1.0,
+                 enemySpawnRate: 1.0,
+                 enemyHealth: 1.0
+             }
+         };
+
+        // Three.js setup
+        let scene, camera, renderer, controls;
+        let playerJet, skybox, terrain;
+        
+        // Initialize the game
+        function init() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x87CEEB, 1000, 20000);
+            
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 1, 20000);
+            camera.position.copy(gameState.player.position);
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x87CEEB);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('gameContainer').appendChild(renderer.domElement);
+            
+            // Create lights
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(100, 100, 50);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            scene.add(directionalLight);
+            
+            // Create environment
+            createSkybox();
+            createTerrain();
+            createClouds();
+            
+            // Create player jet (invisible since it's first person)
+            createPlayerJet();
+            
+            // Create enemy jets
+            createEnemyJets();
+            
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Start game loop
+            gameLoop();
+        }
+        
+        function createSkybox() {
+            const skyGeometry = new THREE.SphereGeometry(15000, 32, 32);
+            const skyMaterial = new THREE.MeshBasicMaterial({
+                color: 0x87CEEB,
+                side: THREE.BackSide
+            });
+            skybox = new THREE.Mesh(skyGeometry, skyMaterial);
+            scene.add(skybox);
+        }
+        
+                 function createTerrain() {
+             const terrainGeometry = new THREE.PlaneGeometry(30000, 30000, 10, 10);
+             const terrainMaterial = new THREE.MeshLambertMaterial({ 
+                 color: 0x228B22,
+                 wireframe: false
+             });
+             
+             // Keep terrain completely flat - no height variation
+             terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
+             terrain.rotation.x = -Math.PI / 2;
+             terrain.position.y = 0;
+             terrain.receiveShadow = true;
+             scene.add(terrain);
+         }
+        
+        function createClouds() {
+            for (let i = 0; i < 50; i++) {
+                const cloudGeometry = new THREE.SphereGeometry(100 + Math.random() * 100, 8, 8);
+                const cloudMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0xffffff, 
+                    opacity: 0.8, 
+                    transparent: true 
+                });
+                const cloud = new THREE.Mesh(cloudGeometry, cloudMaterial);
+                cloud.position.x = (Math.random() - 0.5) * 20000;
+                cloud.position.y = 2000 + Math.random() * 3000;
+                cloud.position.z = (Math.random() - 0.5) * 20000;
+                cloud.scale.set(
+                    1 + Math.random(),
+                    0.5 + Math.random() * 0.5,
+                    1 + Math.random()
+                );
+                scene.add(cloud);
+            }
+        }
+        
+        function createPlayerJet() {
+            // Player jet is invisible in first person, but we track its position
+            const jetGeometry = new THREE.BoxGeometry(2, 1, 8);
+            const jetMaterial = new THREE.MeshLambertMaterial({ color: 0x0066cc, visible: false });
+            playerJet = new THREE.Mesh(jetGeometry, jetMaterial);
+            playerJet.position.copy(gameState.player.position);
+            scene.add(playerJet);
+        }
+        
+        function createEnemyJets() {
+            for (let i = 0; i < 5; i++) {
+                const enemy = createEnemyJet();
+                gameState.enemies.push(enemy);
+                scene.add(enemy.mesh);
+            }
+        }
+        
+                 function createEnemyJet() {
+             // Much larger enemy jets for better visibility
+             const jetGeometry = new THREE.BoxGeometry(12, 6, 30);
+             const jetMaterial = new THREE.MeshLambertMaterial({ color: 0xff0000 });
+             const mesh = new THREE.Mesh(jetGeometry, jetMaterial);
+             
+             // Add wings for better visibility
+             const wingGeometry = new THREE.BoxGeometry(25, 2, 8);
+             const wingMaterial = new THREE.MeshLambertMaterial({ color: 0xcc0000 });
+             const wings = new THREE.Mesh(wingGeometry, wingMaterial);
+             wings.position.y = -2;
+             mesh.add(wings);
+             
+             // Random position around the player
+             const angle = Math.random() * Math.PI * 2;
+             const distance = 2000 + Math.random() * 3000;
+             mesh.position.x = Math.cos(angle) * distance;
+             mesh.position.y = 4000 + Math.random() * 2000;
+             mesh.position.z = Math.sin(angle) * distance;
+             
+                           return {
+                  mesh: mesh,
+                  health: Math.round(100 * gameState.difficulty.enemyHealth),
+                  maxHealth: Math.round(100 * gameState.difficulty.enemyHealth),
+                  speed: (300 + Math.random() * 200) * gameState.difficulty.enemySpeed,
+                  direction: new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize(),
+                  lastDirection: Date.now()
+              };
+         }
+        
+        function setupEventListeners() {
+            // Keyboard events
+            document.addEventListener('keydown', (event) => {
+                gameState.keys[event.code] = true;
+                
+                // Special keys
+                switch(event.code) {
+                    case 'Space':
+                        event.preventDefault();
+                        fireMissile();
+                        break;
+                    case 'KeyE':
+                        deployFlares();
+                        break;
+                }
+            });
+            
+            document.addEventListener('keyup', (event) => {
+                gameState.keys[event.code] = false;
+            });
+            
+            // Mouse events
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('click', shootBullet);
+            
+            // Lock pointer for better mouse control
+            document.addEventListener('click', () => {
+                document.body.requestPointerLock();
+            });
+            
+            // Window resize
+            window.addEventListener('resize', onWindowResize);
+        }
+        
+                 function onMouseMove(event) {
+             if (document.pointerLockElement === document.body) {
+                 // Fixed mouse controls: right = right, left = left
+                 gameState.mouse.x -= event.movementX * 0.002; // Negative for correct direction
+                 gameState.mouse.y += event.movementY * 0.002;
+                 
+                 // Clamp vertical look
+                 gameState.mouse.y = Math.max(-Math.PI/2, Math.min(Math.PI/2, gameState.mouse.y));
+             }
+         }
+        
+        function shootBullet() {
+            if (gameState.player.ammo <= 0) return;
+            
+            gameState.player.ammo -= 1;
+            
+            // Create bullet
+            const bulletGeometry = new THREE.SphereGeometry(0.5);
+            const bulletMaterial = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+            const bullet = new THREE.Mesh(bulletGeometry, bulletMaterial);
+            
+            bullet.position.copy(camera.position);
+            
+            // Bullet direction based on camera direction
+            const direction = new THREE.Vector3();
+            camera.getWorldDirection(direction);
+            
+            const projectile = {
+                mesh: bullet,
+                velocity: direction.multiplyScalar(2000),
+                life: 3.0 // 3 seconds life
+            };
+            
+            gameState.projectiles.push(projectile);
+            scene.add(bullet);
+            
+            updateHUD();
+        }
+        
+        function fireMissile() {
+            if (gameState.player.missiles <= 0) return;
+            
+            gameState.player.missiles -= 1;
+            
+            // Create missile
+            const missileGeometry = new THREE.CylinderGeometry(0.3, 0.5, 3);
+            const missileMaterial = new THREE.MeshLambertMaterial({ color: 0x888888 });
+            const missile = new THREE.Mesh(missileGeometry, missileMaterial);
+            
+            missile.position.copy(camera.position);
+            
+            const direction = new THREE.Vector3();
+            camera.getWorldDirection(direction);
+            
+            const missileObj = {
+                mesh: missile,
+                velocity: direction.multiplyScalar(1500),
+                life: 5.0,
+                target: gameState.lockTarget
+            };
+            
+            gameState.missiles.push(missileObj);
+            scene.add(missile);
+            
+            updateHUD();
+        }
+        
+        function deployFlares() {
+            if (gameState.player.flares <= 0) return;
+            
+            gameState.player.flares -= 1;
+            
+            // Create flare particles
+            for (let i = 0; i < 10; i++) {
+                const flareGeometry = new THREE.SphereGeometry(2);
+                const flareMaterial = new THREE.MeshBasicMaterial({ color: 0xff8800 });
+                const flare = new THREE.Mesh(flareGeometry, flareMaterial);
+                
+                flare.position.copy(camera.position);
+                flare.position.add(new THREE.Vector3(
+                    (Math.random() - 0.5) * 20,
+                    (Math.random() - 0.5) * 20,
+                    (Math.random() - 0.5) * 20
+                ));
+                
+                const flareObj = {
+                    mesh: flare,
+                    velocity: new THREE.Vector3(
+                        (Math.random() - 0.5) * 100,
+                        -50 - Math.random() * 50,
+                        (Math.random() - 0.5) * 100
+                    ),
+                    life: 3.0
+                };
+                
+                gameState.flareParticles.push(flareObj);
+                scene.add(flare);
+            }
+            
+            updateHUD();
+        }
+        
+                 function updatePlayer() {
+             const deltaTime = 0.016; // ~60fps
+             
+             // Get camera direction for realistic flight physics
+             const direction = new THREE.Vector3();
+             camera.getWorldDirection(direction);
+             
+             const rollSpeed = 3.0;
+             const thrustPower = 1200;
+             const brakeForce = 0.92;
+             
+             // W = Forward thrust (in direction camera is facing)
+             if (gameState.keys['KeyW']) {
+                 const thrust = direction.clone().multiplyScalar(thrustPower * deltaTime);
+                 gameState.player.velocity.add(thrust);
+             }
+             
+             // S = Brake/slow down
+             if (gameState.keys['KeyS']) {
+                 gameState.player.velocity.multiplyScalar(brakeForce);
+             }
+             
+             // A/D = Roll left/right (affects camera rotation)
+             if (gameState.keys['KeyA']) {
+                 gameState.player.roll = (gameState.player.roll || 0) + rollSpeed * deltaTime;
+             }
+             if (gameState.keys['KeyD']) {
+                 gameState.player.roll = (gameState.player.roll || 0) - rollSpeed * deltaTime;
+             }
+             
+             // Apply air resistance
+             gameState.player.velocity.multiplyScalar(0.99);
+             
+             // Clamp roll
+             gameState.player.roll = gameState.player.roll || 0;
+             gameState.player.roll = Math.max(-Math.PI/3, Math.min(Math.PI/3, gameState.player.roll));
+             
+             // Apply roll decay
+             gameState.player.roll *= 0.95;
+             
+             // Update position
+             gameState.player.position.add(gameState.player.velocity.clone().multiplyScalar(deltaTime));
+             
+             // Prevent going below ground
+             if (gameState.player.position.y < 100) {
+                 gameState.player.position.y = 100;
+                 gameState.player.velocity.y = Math.max(0, gameState.player.velocity.y);
+             }
+             
+             // Update camera position and rotation
+             camera.position.copy(gameState.player.position);
+             camera.rotation.y = gameState.mouse.x;
+             camera.rotation.x = gameState.mouse.y;
+             camera.rotation.z = gameState.player.roll; // Apply roll effect
+             
+             // Update altitude and speed for HUD
+             gameState.player.altitude = Math.max(0, gameState.player.position.y);
+             gameState.player.speed = gameState.player.velocity.length() * 2.237; // Convert to mph
+             
+             updateHUD();
+         }
+        
+                                   function updateEnemies() {
+              gameState.enemies.forEach((enemy, index) => {
+                  const distanceToPlayer = enemy.mesh.position.distanceTo(gameState.player.position);
+                  
+                  // Improved AI - attack patterns instead of direct collision
+                  if (distanceToPlayer < 8000 && distanceToPlayer > 300) {
+                      // Chase the player but maintain distance
+                      const toPlayer = gameState.player.position.clone().sub(enemy.mesh.position).normalize();
+                      
+                      // If too close, back away and strafe
+                      if (distanceToPlayer < 800) {
+                          // Back away and circle
+                          const strafeVector = new THREE.Vector3(-toPlayer.z, 0, toPlayer.x).normalize();
+                          enemy.direction = toPlayer.clone().negate().add(strafeVector).normalize();
+                      } else {
+                          // Approach but with some offset for more interesting dogfighting
+                          const offset = new THREE.Vector3(
+                              (Math.random() - 0.5) * 0.3,
+                              (Math.random() - 0.5) * 0.1,
+                              (Math.random() - 0.5) * 0.3
+                          );
+                          enemy.direction = toPlayer.add(offset).normalize();
+                      }
+                      
+                      enemy.lastDirection = Date.now();
+                      
+                      // Shoot at player if in good range
+                      if (distanceToPlayer < 1500 && distanceToPlayer > 400 && Math.random() < 0.015) {
+                          fireEnemyBullet(enemy);
+                      }
+                  } else if (distanceToPlayer <= 300) {
+                      // Too close - fly away quickly to avoid collision glitching
+                      const awayFromPlayer = enemy.mesh.position.clone().sub(gameState.player.position).normalize();
+                      enemy.direction = awayFromPlayer;
+                      enemy.speed = Math.max(enemy.speed, 500); // Speed up when escaping
+                  } else {
+                      // Random patrol when far from player
+                      if (Date.now() - enemy.lastDirection > 4000) {
+                          enemy.direction = new THREE.Vector3(
+                              Math.random() - 0.5,
+                              (Math.random() - 0.5) * 0.2,
+                              Math.random() - 0.5
+                          ).normalize();
+                          enemy.lastDirection = Date.now();
+                      }
+                      // Reset speed when patrolling
+                      enemy.speed = Math.max(300, enemy.speed * 0.98);
+                  }
+                  
+                  // Smooth movement to prevent jittering
+                  const targetVelocity = enemy.direction.clone().multiplyScalar(enemy.speed * 0.016);
+                  enemy.velocity = enemy.velocity || new THREE.Vector3();
+                  enemy.velocity.lerp(targetVelocity, 0.1); // Smooth interpolation
+                  
+                  // Move enemy with smoothed velocity
+                  enemy.mesh.position.add(enemy.velocity);
+                  
+                  // Smooth rotation to face movement direction
+                  const targetLookAt = enemy.mesh.position.clone().add(enemy.direction);
+                  enemy.mesh.lookAt(targetLookAt);
+                  
+                  // Keep enemies in bounds
+                  if (enemy.mesh.position.length() > 15000) {
+                      enemy.direction.negate();
+                  }
+                  
+                                     // Remove if destroyed
+                   if (enemy.health <= 0) {
+                       scene.remove(enemy.mesh);
+                       gameState.enemies.splice(index, 1);
+                       
+                       // Award points and experience
+                       const points = Math.round(100 * gameState.difficulty.enemyHealth);
+                       const exp = Math.round(25 * gameState.difficulty.enemyHealth);
+                       gameState.score += points;
+                       gainExperience(exp);
+                       
+                       // Spawn new enemy based on spawn rate
+                       if (Math.random() < gameState.difficulty.enemySpawnRate) {
+                           const newEnemy = createEnemyJet();
+                           gameState.enemies.push(newEnemy);
+                           scene.add(newEnemy.mesh);
+                       }
+                   }
+              });
+          }
+         
+         function fireEnemyBullet(enemy) {
+             // Create enemy bullet
+             const bulletGeometry = new THREE.SphereGeometry(0.8);
+             const bulletMaterial = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+             const bullet = new THREE.Mesh(bulletGeometry, bulletMaterial);
+             
+             bullet.position.copy(enemy.mesh.position);
+             
+                           // Aim at player with accuracy based on difficulty
+              const toPlayer = gameState.player.position.clone().sub(enemy.mesh.position).normalize();
+              const inaccuracy = 0.3 / gameState.difficulty.enemyAccuracy; // Higher accuracy = less spread
+              toPlayer.add(new THREE.Vector3(
+                  (Math.random() - 0.5) * inaccuracy,
+                  (Math.random() - 0.5) * inaccuracy,
+                  (Math.random() - 0.5) * inaccuracy
+              ));
+             
+             const projectile = {
+                 mesh: bullet,
+                 velocity: toPlayer.multiplyScalar(1800),
+                 life: 4.0,
+                 isEnemy: true
+             };
+             
+             gameState.projectiles.push(projectile);
+             scene.add(bullet);
+         }
+        
+                 function updateProjectiles() {
+             // Update bullets
+             gameState.projectiles.forEach((projectile, index) => {
+                 projectile.mesh.position.add(projectile.velocity.clone().multiplyScalar(0.016));
+                 projectile.life -= 0.016;
+                 
+                 if (projectile.isEnemy) {
+                     // Enemy bullet - check collision with player
+                     if (projectile.mesh.position.distanceTo(gameState.player.position) < 15) {
+                         gameState.player.health -= 10;
+                         scene.remove(projectile.mesh);
+                         gameState.projectiles.splice(index, 1);
+                         
+                         // Check if player is destroyed
+                         if (gameState.player.health <= 0) {
+                             // Game over logic here
+                             console.log("Player destroyed!");
+                         }
+                         return;
+                     }
+                                   } else {
+                      // Player bullet - check collision with enemies (larger hitbox for bigger enemies)
+                      gameState.enemies.forEach(enemy => {
+                          if (projectile.mesh.position.distanceTo(enemy.mesh.position) < 25) {
+                              enemy.health -= 25;
+                              scene.remove(projectile.mesh);
+                              gameState.projectiles.splice(index, 1);
+                          }
+                      });
+                  }
+                 
+                 if (projectile.life <= 0) {
+                     scene.remove(projectile.mesh);
+                     gameState.projectiles.splice(index, 1);
+                 }
+             });
+            
+                         // Update missiles
+             gameState.missiles.forEach((missile, index) => {
+                 missile.mesh.position.add(missile.velocity.clone().multiplyScalar(0.016));
+                 missile.life -= 0.016;
+                 
+                 // Check collision with enemies (larger hitbox for bigger enemies)
+                 gameState.enemies.forEach(enemy => {
+                     if (missile.mesh.position.distanceTo(enemy.mesh.position) < 35) {
+                         enemy.health -= 75;
+                         scene.remove(missile.mesh);
+                         gameState.missiles.splice(index, 1);
+                     }
+                 });
+                 
+                 if (missile.life <= 0) {
+                     scene.remove(missile.mesh);
+                     gameState.missiles.splice(index, 1);
+                 }
+             });
+            
+            // Update flares
+            gameState.flareParticles.forEach((flare, index) => {
+                flare.mesh.position.add(flare.velocity.clone().multiplyScalar(0.016));
+                flare.life -= 0.016;
+                
+                if (flare.life <= 0) {
+                    scene.remove(flare.mesh);
+                    gameState.flareParticles.splice(index, 1);
+                }
+            });
+        }
+        
+        function updateAimLock() {
+            let closestEnemy = null;
+            let closestDistance = Infinity;
+            
+            gameState.enemies.forEach(enemy => {
+                const distance = camera.position.distanceTo(enemy.mesh.position);
+                if (distance < 1500) { // Lock range
+                    // Check if enemy is in front of camera
+                    const direction = new THREE.Vector3();
+                    camera.getWorldDirection(direction);
+                    const toEnemy = enemy.mesh.position.clone().sub(camera.position).normalize();
+                    const dot = direction.dot(toEnemy);
+                    
+                    if (dot > 0.8 && distance < closestDistance) { // In front and closest
+                        closestDistance = distance;
+                        closestEnemy = enemy;
+                    }
+                }
+            });
+            
+            gameState.lockTarget = closestEnemy;
+            
+            // Update crosshair
+            const crosshair = document.getElementById('crosshair');
+            if (gameState.lockTarget) {
+                crosshair.classList.add('locked');
+            } else {
+                crosshair.classList.remove('locked');
+            }
+        }
+        
+                                   function updateHUD() {
+              const healthElement = document.getElementById('health');
+              healthElement.textContent = Math.max(0, gameState.player.health);
+              
+              // Change health color based on level
+              if (gameState.player.health > 70) {
+                  healthElement.style.color = '#00ff00';
+              } else if (gameState.player.health > 30) {
+                  healthElement.style.color = '#ffff00';
+              } else {
+                  healthElement.style.color = '#ff0000';
+              }
+              
+              document.getElementById('altitude').textContent = Math.round(gameState.player.altitude);
+              document.getElementById('speed').textContent = Math.round(gameState.player.speed);
+              document.getElementById('enemyCount').textContent = gameState.enemies.length;
+              document.getElementById('score').textContent = gameState.score;
+              document.getElementById('missiles').textContent = gameState.player.missiles;
+              document.getElementById('flares').textContent = gameState.player.flares;
+              document.getElementById('level').textContent = gameState.player.level;
+              
+              // Update bars
+              const ammoPercent = (gameState.player.ammo / gameState.player.maxAmmo) * 100;
+              document.getElementById('ammoFill').style.width = ammoPercent + '%';
+              
+              const healthPercent = (gameState.player.health / gameState.player.maxHealth) * 100;
+              document.getElementById('healthFill').style.width = healthPercent + '%';
+              
+              const expPercent = (gameState.player.experience / gameState.player.expToNext) * 100;
+              document.getElementById('expFill').style.width = expPercent + '%';
+          }
+          
+          function gainExperience(amount) {
+              gameState.player.experience += amount;
+              
+              if (gameState.player.experience >= gameState.player.expToNext) {
+                  levelUp();
+              }
+          }
+          
+          function levelUp() {
+              gameState.player.level++;
+              gameState.player.experience -= gameState.player.expToNext;
+              gameState.player.expToNext = Math.round(gameState.player.expToNext * 1.3); // 30% more exp needed each level
+              
+              // Level up bonuses
+              gameState.player.maxHealth += 20;
+              gameState.player.health = gameState.player.maxHealth; // Full heal on level up
+              gameState.player.maxAmmo += 50;
+              gameState.player.ammo = gameState.player.maxAmmo; // Full ammo on level up
+              gameState.player.missiles += 2;
+              gameState.player.flares += 1;
+              
+              // Increase difficulty
+              gameState.difficulty.enemySpeed += 0.1;
+              gameState.difficulty.enemyAccuracy += 0.1;
+              gameState.difficulty.enemyHealth += 0.2;
+              gameState.difficulty.enemySpawnRate = Math.min(1.5, gameState.difficulty.enemySpawnRate + 0.05);
+              
+              // Show level up message (you could enhance this with a visual effect)
+              console.log(`🎉 LEVEL UP! You are now level ${gameState.player.level}!`);
+              console.log(`💊 Health: +20 (${gameState.player.maxHealth})`);
+              console.log(`🔫 Ammo: +50 (${gameState.player.maxAmmo})`);
+              console.log(`🚀 Missiles: +2 (${gameState.player.missiles})`);
+              console.log(`✨ Flares: +1 (${gameState.player.flares})`);
+          }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        function gameLoop() {
+            if (!gameState.gameRunning) return;
+            
+            updatePlayer();
+            updateEnemies();
+            updateProjectiles();
+            updateAimLock();
+            
+            renderer.render(scene, camera);
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Initialize game when page loads
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html> 

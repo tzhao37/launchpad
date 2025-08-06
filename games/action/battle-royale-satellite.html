@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎯 Battle Royale Satellite</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            cursor: crosshair;
+        }
+
+        .game-container {
+            position: relative;
+            width: 1000px;
+            height: 700px;
+            background: #2f3640;
+            border: 3px solid #1e272e;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: #2f3640;
+            border: none;
+        }
+
+        .hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            color: #fff;
+            font-weight: bold;
+            z-index: 100;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
+            font-size: 14px;
+        }
+
+        .health-container {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 100;
+        }
+
+        .health-bar, .shield-bar {
+            width: 150px;
+            height: 15px;
+            background: rgba(0,0,0,0.6);
+            border: 2px solid #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 5px;
+            position: relative;
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(to right, #e74c3c, #f39c12, #27ae60);
+            transition: width 0.3s ease;
+            width: 100%;
+        }
+
+        .shield-fill {
+            height: 100%;
+            background: linear-gradient(to right, #3498db, #2980b9);
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .minimap {
+            position: absolute;
+            top: 15px;
+            right: 200px;
+            width: 150px;
+            height: 150px;
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #fff;
+            border-radius: 10px;
+            z-index: 100;
+        }
+
+        .inventory {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .inventory-slot {
+            width: 50px;
+            height: 50px;
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #fff;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: bold;
+            font-size: 12px;
+            text-align: center;
+            position: relative;
+        }
+
+        .inventory-slot.selected {
+            border-color: #f1c40f;
+            box-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+        }
+
+        .inventory-slot .item-count {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            font-size: 10px;
+            background: rgba(231, 76, 60, 0.8);
+            border-radius: 3px;
+            padding: 1px 3px;
+        }
+
+        .storm-timer {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(155, 89, 182, 0.9);
+            color: #fff;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            z-index: 100;
+            text-align: center;
+        }
+
+        .players-alive {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            z-index: 100;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 80px;
+            left: 15px;
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            line-height: 1.4;
+            z-index: 100;
+            max-width: 200px;
+        }
+
+        .controls h4 {
+            color: #f1c40f;
+            margin-bottom: 5px;
+        }
+
+        .game-over-screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.95);
+            padding: 40px;
+            border: 3px solid #fff;
+            border-radius: 15px;
+            text-align: center;
+            z-index: 200;
+            color: #fff;
+            display: none;
+        }
+
+        .game-over-screen h2 {
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+        }
+
+        .game-over-screen.victory h2 {
+            color: #f1c40f;
+        }
+
+        .game-over-screen.defeat h2 {
+            color: #e74c3c;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: #fff;
+            border: none;
+            padding: 12px 25px;
+            font-family: inherit;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .building-indicator {
+            position: absolute;
+            bottom: 80px;
+            right: 15px;
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 100;
+            display: none;
+        }
+
+        .weapon-tooltip {
+            position: absolute;
+            bottom: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            color: #fff;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 100;
+            display: none;
+            text-align: center;
+            border: 2px solid;
+        }
+
+        .weapon-tooltip.common { border-color: #95a5a6; }
+        .weapon-tooltip.uncommon { border-color: #27ae60; }
+        .weapon-tooltip.rare { border-color: #3498db; }
+        .weapon-tooltip.epic { border-color: #9b59b6; }
+        .weapon-tooltip.legendary { 
+            border-color: #f1c40f; 
+            box-shadow: 0 0 15px rgba(241, 196, 15, 0.5);
+        }
+
+        .crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 150;
+        }
+
+        .crosshair::before, .crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .crosshair::before {
+            width: 20px;
+            height: 2px;
+            left: -10px;
+            top: -1px;
+        }
+
+        .crosshair::after {
+            width: 2px;
+            height: 20px;
+            left: -1px;
+            top: -10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas" width="1000" height="700"></canvas>
+        <div class="crosshair"></div>
+        
+        <div class="hud">
+            <div>🏆 Eliminations: <span id="kills">0</span></div>
+            <div>🎒 Materials: <span id="materials">0</span></div>
+            <div>📍 Zone: <span id="zone">1</span></div>
+        </div>
+
+        <div class="health-container">
+            <div class="shield-bar">
+                <div class="shield-fill" id="shieldFill"></div>
+            </div>
+            <div class="health-bar">
+                <div class="health-fill" id="healthFill"></div>
+            </div>
+        </div>
+
+        <canvas class="minimap" id="minimapCanvas" width="150" height="150"></canvas>
+
+        <div class="storm-timer">
+            <div>⛈️ Storm: <span id="stormTimer">0:00</span></div>
+            <div style="font-size: 11px;">Next Zone in: <span id="nextZone">2:00</span></div>
+        </div>
+
+        <div class="inventory">
+            <div class="inventory-slot selected" data-slot="0">
+                <span>🔫</span>
+                <div class="item-count">∞</div>
+            </div>
+            <div class="inventory-slot" data-slot="1">
+                <span id="weapon2">-</span>
+                <div class="item-count" id="ammo2">0</div>
+            </div>
+            <div class="inventory-slot" data-slot="2">
+                <span id="consumable1">-</span>
+                <div class="item-count" id="consumable1Count">0</div>
+            </div>
+            <div class="inventory-slot" data-slot="3">
+                <span id="consumable2">-</span>
+                <div class="item-count" id="consumable2Count">0</div>
+            </div>
+            <div class="inventory-slot" data-slot="4">
+                <span>🧱</span>
+                <div class="item-count" id="buildingMats">100</div>
+            </div>
+        </div>
+
+        <div class="players-alive">
+            👥 <span id="playersAlive">100</span> players alive
+        </div>
+
+        <div class="controls">
+            <h4>🎮 Controls</h4>
+            <div>WASD - Move</div>
+            <div>Mouse - Aim & Shoot</div>
+            <div>1-5 - Select Weapon/Item</div>
+            <div>Q - Build Wall</div>
+            <div>E - Interact/Pickup</div>
+            <div>R - Reload</div>
+            <div>Space - Jump/Dodge</div>
+        </div>
+
+        <div class="building-indicator" id="buildingIndicator">
+            🧱 Building Mode - Click to place wall
+        </div>
+
+        <div class="weapon-tooltip" id="weaponTooltip">
+            <div id="weaponName">Legendary SCAR</div>
+            <div>Damage: <span id="weaponDamage">48</span> • Ammo: <span id="weaponAmmo">30</span></div>
+            <div style="font-size: 10px; margin-top: 3px;">Press E to pick up</div>
+        </div>
+
+        <div class="game-over-screen" id="gameOverScreen">
+            <h2 id="gameOverTitle">Victory Royale!</h2>
+            <div id="gameOverStats">
+                <p>🏆 Eliminations: <span id="finalKills">0</span></p>
+                <p>⏱️ Survival Time: <span id="survivalTime">0:00</span></p>
+                <p>📍 Final Placement: <span id="finalPlacement">#1</span></p>
+                <p>💎 Experience Gained: <span id="expGained">+500</span></p>
+            </div>
+            <button class="btn" onclick="restartGame()">🔄 Play Again</button>
+            <button class="btn" onclick="window.location.href='../../index.html'">🏠 Back to Hub</button>
+        </div>
+    </div>
+
+    <script>
+        class BattleRoyaleGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.minimap = document.getElementById('minimapCanvas');
+                this.minimapCtx = this.minimap.getContext('2d');
+                
+                // Verify canvas is ready
+                if (!this.canvas || !this.ctx) {
+                    throw new Error('Canvas or context not available');
+                }
+                
+                // Game dimensions
+                this.worldWidth = 2000;
+                this.worldHeight = 2000;
+                this.viewWidth = 1000;
+                this.viewHeight = 700;
+                
+                // Camera
+                this.camera = { x: 0, y: 0 };
+                
+                // Player
+                this.player = {
+                    x: this.worldWidth / 2,
+                    y: this.worldHeight / 2,
+                    health: 100,
+                    shield: 0,
+                    size: 12,
+                    speed: 3,
+                    angle: 0,
+                    velocity: { x: 0, y: 0 },
+                    kills: 0,
+                    materials: 100,
+                    selectedSlot: 0,
+                    isBuilding: false,
+                    lastShot: 0,
+                    reloading: false
+                };
+                
+                // Game state
+                this.gameStartTime = Date.now();
+                this.gameState = 'playing'; // playing, gameOver
+                this.playersAlive = 100;
+                this.currentZone = 1;
+                this.stormPhase = 0;
+                
+                // Storm system
+                this.storm = {
+                    centerX: this.worldWidth / 2,
+                    centerY: this.worldHeight / 2,
+                    currentRadius: this.worldWidth * 0.8,
+                    targetRadius: this.worldWidth * 0.6,
+                    shrinkSpeed: 0.5,
+                    damage: 1,
+                    isMoving: false,
+                    timeUntilMove: 120000 // 2 minutes
+                };
+                
+                // Arrays
+                this.enemies = [];
+                this.bullets = [];
+                this.loot = [];
+                this.buildings = [];
+                this.particles = [];
+                
+                // Input
+                this.keys = {};
+                this.mouse = { x: 0, y: 0, down: false };
+                
+                // Weapon system with rarities
+                this.weaponTemplates = {
+                    // Pistols
+                    pistol_common: { name: 'Pistol', damage: 25, fireRate: 300, range: 200, ammo: 16, maxAmmo: 16, emoji: '🔫', rarity: 'common', color: '#95a5a6', dropChance: 0.4 },
+                    pistol_uncommon: { name: 'Heavy Pistol', damage: 35, fireRate: 250, range: 220, ammo: 12, maxAmmo: 12, emoji: '🔫', rarity: 'uncommon', color: '#27ae60', dropChance: 0.25 },
+                    
+                    // Assault Rifles
+                    rifle_common: { name: 'Assault Rifle', damage: 30, fireRate: 120, range: 300, ammo: 30, maxAmmo: 30, emoji: '🔥', rarity: 'common', color: '#95a5a6', dropChance: 0.3 },
+                    rifle_uncommon: { name: 'Burst Rifle', damage: 32, fireRate: 100, range: 320, ammo: 30, maxAmmo: 30, emoji: '🔥', rarity: 'uncommon', color: '#27ae60', dropChance: 0.2 },
+                    rifle_rare: { name: 'SCAR', damage: 38, fireRate: 110, range: 350, ammo: 30, maxAmmo: 30, emoji: '🔥', rarity: 'rare', color: '#3498db', dropChance: 0.12 },
+                    rifle_epic: { name: 'Heavy AR', damage: 44, fireRate: 140, range: 360, ammo: 25, maxAmmo: 25, emoji: '🔥', rarity: 'epic', color: '#9b59b6', dropChance: 0.06 },
+                    rifle_legendary: { name: 'Legendary SCAR', damage: 48, fireRate: 100, range: 380, ammo: 30, maxAmmo: 30, emoji: '✨', rarity: 'legendary', color: '#f1c40f', dropChance: 0.03 },
+                    
+                    // Shotguns
+                    shotgun_common: { name: 'Pump Shotgun', damage: 70, fireRate: 900, range: 80, ammo: 5, maxAmmo: 5, emoji: '💥', rarity: 'common', color: '#95a5a6', dropChance: 0.25 },
+                    shotgun_uncommon: { name: 'Tactical Shotgun', damage: 65, fireRate: 600, range: 85, ammo: 8, maxAmmo: 8, emoji: '💥', rarity: 'uncommon', color: '#27ae60', dropChance: 0.15 },
+                    shotgun_rare: { name: 'Heavy Shotgun', damage: 85, fireRate: 750, range: 90, ammo: 7, maxAmmo: 7, emoji: '💥', rarity: 'rare', color: '#3498db', dropChance: 0.08 },
+                    shotgun_legendary: { name: 'Double Barrel', damage: 120, fireRate: 400, range: 70, ammo: 2, maxAmmo: 2, emoji: '🔫', rarity: 'legendary', color: '#f1c40f', dropChance: 0.02 },
+                    
+                    // Snipers
+                    sniper_uncommon: { name: 'Hunting Rifle', damage: 85, fireRate: 1800, range: 600, ammo: 6, maxAmmo: 6, emoji: '🎯', rarity: 'uncommon', color: '#27ae60', dropChance: 0.1 },
+                    sniper_rare: { name: 'Bolt Action', damage: 105, fireRate: 2000, range: 650, ammo: 5, maxAmmo: 5, emoji: '🎯', rarity: 'rare', color: '#3498db', dropChance: 0.06 },
+                    sniper_epic: { name: 'Semi-Auto Sniper', damage: 75, fireRate: 800, range: 580, ammo: 10, maxAmmo: 10, emoji: '🎯', rarity: 'epic', color: '#9b59b6', dropChance: 0.04 },
+                    sniper_legendary: { name: 'Heavy Sniper', damage: 150, fireRate: 2500, range: 700, ammo: 4, maxAmmo: 4, emoji: '⚡', rarity: 'legendary', color: '#f1c40f', dropChance: 0.02 },
+                    
+                    // Special Legendary Weapons
+                    rocket_legendary: { name: 'RPG', damage: 200, fireRate: 3000, range: 400, ammo: 2, maxAmmo: 2, emoji: '🚀', rarity: 'legendary', color: '#f1c40f', dropChance: 0.01, explosive: true },
+                    minigun_legendary: { name: 'Minigun', damage: 25, fireRate: 50, range: 250, ammo: 200, maxAmmo: 200, emoji: '⚡', rarity: 'legendary', color: '#f1c40f', dropChance: 0.01, rapidFire: true }
+                };
+                
+                // Player inventory
+                this.inventory = [
+                    { weapon: null, ammo: 0 },
+                    { weapon: null, ammo: 0 },
+                    { weapon: null, ammo: 0 },
+                    { weapon: null, ammo: 0 },
+                    { weapon: null, ammo: 0 }  // Last slot for building
+                ];
+                
+                this.init();
+            }
+            
+            init() {
+                // Initialize game state first
+                this.gameState = 'playing';
+                
+                this.setupEventListeners();
+                this.generateMap();
+                this.spawnEnemies();
+                this.spawnLoot();
+                this.updateInventoryUI();
+                
+                // Start game loop
+                this.gameLoop();
+                this.updateUI();
+            }
+            
+            setupEventListeners() {
+                // Keyboard
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key.toLowerCase()] = true;
+                    
+                    // Weapon selection
+                    if (e.key >= '1' && e.key <= '5') {
+                        this.selectSlot(parseInt(e.key) - 1);
+                    }
+                    
+                    // Building
+                    if (e.key.toLowerCase() === 'q') {
+                        this.toggleBuildMode();
+                    }
+                    
+                    // Interaction
+                    if (e.key.toLowerCase() === 'e') {
+                        this.interact();
+                    }
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.key.toLowerCase()] = false;
+                });
+                
+                // Mouse
+                this.canvas.addEventListener('mousemove', (e) => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    this.mouse.x = e.clientX - rect.left;
+                    this.mouse.y = e.clientY - rect.top;
+                    
+                    // Update player angle
+                    const centerX = this.viewWidth / 2;
+                    const centerY = this.viewHeight / 2;
+                    this.player.angle = Math.atan2(this.mouse.y - centerY, this.mouse.x - centerX);
+                });
+                
+                this.canvas.addEventListener('mousedown', (e) => {
+                    this.mouse.down = true;
+                    if (this.player.isBuilding) {
+                        this.placeBuildingAtMouse();
+                    } else {
+                        this.shoot();
+                    }
+                });
+                
+                this.canvas.addEventListener('mouseup', () => {
+                    this.mouse.down = false;
+                });
+                
+                // Prevent context menu
+                this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+            }
+            
+            generateMap() {
+                // Generate random terrain features
+                for (let i = 0; i < 50; i++) {
+                    this.buildings.push({
+                        x: Math.random() * this.worldWidth,
+                        y: Math.random() * this.worldHeight,
+                        width: 30 + Math.random() * 40,
+                        height: 30 + Math.random() * 40,
+                        type: 'building',
+                        color: '#34495e'
+                    });
+                }
+                
+                // Generate trees
+                for (let i = 0; i < 200; i++) {
+                    this.buildings.push({
+                        x: Math.random() * this.worldWidth,
+                        y: Math.random() * this.worldHeight,
+                        width: 8,
+                        height: 8,
+                        type: 'tree',
+                        color: '#27ae60'
+                    });
+                }
+            }
+            
+            spawnEnemies() {
+                for (let i = 0; i < 99; i++) {
+                    this.enemies.push({
+                        x: Math.random() * this.worldWidth,
+                        y: Math.random() * this.worldHeight,
+                        health: 100,
+                        shield: Math.random() > 0.7 ? 50 : 0,
+                        size: 12,
+                        speed: 1.5 + Math.random(),
+                        angle: Math.random() * Math.PI * 2,
+                        target: null,
+                        lastShot: 0,
+                        weapon: Math.random() > 0.5 ? 'rifle' : 'pistol',
+                        aiState: 'roaming', // roaming, fighting, looting
+                        lastAI: 0
+                    });
+                }
+            }
+            
+            spawnLoot() {
+                // Spawn weapons based on rarity
+                const weaponKeys = Object.keys(this.weaponTemplates);
+                
+                for (let i = 0; i < 200; i++) {
+                    const weaponKey = weaponKeys[Math.floor(Math.random() * weaponKeys.length)];
+                    const weaponTemplate = this.weaponTemplates[weaponKey];
+                    
+                    if (Math.random() < weaponTemplate.dropChance) {
+                        this.loot.push({
+                            x: Math.random() * this.worldWidth,
+                            y: Math.random() * this.worldHeight,
+                            type: 'weapon',
+                            weaponType: weaponKey,
+                            weapon: {...weaponTemplate},
+                            emoji: weaponTemplate.emoji,
+                            rarity: weaponTemplate.rarity,
+                            color: weaponTemplate.color,
+                            glowEffect: weaponTemplate.rarity === 'legendary' || weaponTemplate.rarity === 'epic'
+                        });
+                    }
+                }
+                
+                // Spawn consumables and materials
+                const consumables = [
+                    { type: 'healthPack', emoji: '🏥', value: 25, color: '#27ae60', dropChance: 0.4 },
+                    { type: 'bigHealthPack', emoji: '💊', value: 50, color: '#2ecc71', dropChance: 0.2 },
+                    { type: 'shield', emoji: '🛡️', value: 25, color: '#3498db', dropChance: 0.3 },
+                    { type: 'bigShield', emoji: '🔰', value: 50, color: '#2980b9', dropChance: 0.15 },
+                    { type: 'chugJug', emoji: '🥤', value: 100, color: '#f1c40f', dropChance: 0.05, legendary: true },
+                    { type: 'materials', emoji: '🧱', value: 50, color: '#8b4513', dropChance: 0.5 },
+                    { type: 'ammo_light', emoji: '📦', value: 30, color: '#95a5a6', dropChance: 0.3 },
+                    { type: 'ammo_heavy', emoji: '📦', value: 20, color: '#7f8c8d', dropChance: 0.25 },
+                    { type: 'ammo_shells', emoji: '📦', value: 10, color: '#e67e22', dropChance: 0.2 }
+                ];
+                
+                for (let i = 0; i < 300; i++) {
+                    const consumable = consumables[Math.floor(Math.random() * consumables.length)];
+                    if (Math.random() < consumable.dropChance) {
+                        this.loot.push({
+                            x: Math.random() * this.worldWidth,
+                            y: Math.random() * this.worldHeight,
+                            type: consumable.type,
+                            emoji: consumable.emoji,
+                            value: consumable.value,
+                            color: consumable.color,
+                            glowEffect: consumable.legendary || false
+                        });
+                    }
+                }
+            }
+            
+            gameLoop() {
+                try {
+                    if (this.gameState === 'playing') {
+                        this.update();
+                        this.render();
+                        requestAnimationFrame(() => this.gameLoop());
+                    }
+                } catch (error) {
+                    console.error('Error in game loop:', error);
+                    // Try to continue the game loop
+                    setTimeout(() => this.gameLoop(), 100);
+                }
+            }
+            
+            update() {
+                this.updatePlayer();
+                this.updateEnemies();
+                this.updateBullets();
+                this.updateStorm();
+                this.updateParticles();
+                this.updateCamera();
+                this.checkCollisions();
+                this.checkNearbyWeapons();
+                this.updateUI();
+                
+                // Check win condition
+                if (this.enemies.length === 0 && this.playersAlive === 1) {
+                    this.endGame(true);
+                }
+            }
+            
+            checkNearbyWeapons() {
+                const weaponTooltip = document.getElementById('weaponTooltip');
+                let nearbyWeapon = null;
+                
+                // Find nearest weapon
+                for (const item of this.loot) {
+                    if (item.type === 'weapon') {
+                        const dist = Math.sqrt(
+                            Math.pow(this.player.x - item.x, 2) + 
+                            Math.pow(this.player.y - item.y, 2)
+                        );
+                        
+                        if (dist < 40) {
+                            nearbyWeapon = item;
+                            break;
+                        }
+                    }
+                }
+                
+                if (nearbyWeapon) {
+                    document.getElementById('weaponName').textContent = nearbyWeapon.weapon.name;
+                    document.getElementById('weaponDamage').textContent = nearbyWeapon.weapon.damage;
+                    document.getElementById('weaponAmmo').textContent = nearbyWeapon.weapon.ammo;
+                    
+                    weaponTooltip.className = `weapon-tooltip ${nearbyWeapon.rarity}`;
+                    weaponTooltip.style.display = 'block';
+                } else {
+                    weaponTooltip.style.display = 'none';
+                }
+            }
+            
+            updatePlayer() {
+                // Movement
+                let moveX = 0, moveY = 0;
+                if (this.keys['w'] || this.keys['arrowup']) moveY -= 1;
+                if (this.keys['s'] || this.keys['arrowdown']) moveY += 1;
+                if (this.keys['a'] || this.keys['arrowleft']) moveX -= 1;
+                if (this.keys['d'] || this.keys['arrowright']) moveX += 1;
+                
+                // Normalize movement
+                if (moveX !== 0 || moveY !== 0) {
+                    const length = Math.sqrt(moveX * moveX + moveY * moveY);
+                    moveX = (moveX / length) * this.player.speed;
+                    moveY = (moveY / length) * this.player.speed;
+                }
+                
+                // Apply movement
+                this.player.x += moveX;
+                this.player.y += moveY;
+                
+                // Boundary check
+                this.player.x = Math.max(this.player.size, Math.min(this.worldWidth - this.player.size, this.player.x));
+                this.player.y = Math.max(this.player.size, Math.min(this.worldHeight - this.player.size, this.player.y));
+                
+                // Storm damage
+                const distToStorm = Math.sqrt(
+                    Math.pow(this.player.x - this.storm.centerX, 2) + 
+                    Math.pow(this.player.y - this.storm.centerY, 2)
+                );
+                
+                if (distToStorm > this.storm.currentRadius) {
+                    this.takeDamage(this.storm.damage);
+                    this.createParticle(this.player.x, this.player.y, '⚡', '#9b59b6');
+                }
+                
+                // Auto-shoot if mouse is down
+                if (this.mouse.down && !this.player.isBuilding) {
+                    this.shoot();
+                }
+            }
+            
+            updateEnemies() {
+                for (let i = this.enemies.length - 1; i >= 0; i--) {
+                    const enemy = this.enemies[i];
+                    
+                    // Simple AI
+                    if (Date.now() - enemy.lastAI > 100) {
+                        this.updateEnemyAI(enemy);
+                        enemy.lastAI = Date.now();
+                    }
+                    
+                    // Storm damage
+                    const distToStorm = Math.sqrt(
+                        Math.pow(enemy.x - this.storm.centerX, 2) + 
+                        Math.pow(enemy.y - this.storm.centerY, 2)
+                    );
+                    
+                    if (distToStorm > this.storm.currentRadius) {
+                        enemy.health -= this.storm.damage;
+                        if (enemy.health <= 0) {
+                            this.enemies.splice(i, 1);
+                            this.playersAlive--;
+                            continue;
+                        }
+                    }
+                    
+                    // Remove dead enemies
+                    if (enemy.health <= 0) {
+                        this.enemies.splice(i, 1);
+                        this.playersAlive--;
+                        this.createParticle(enemy.x, enemy.y, '💀', '#e74c3c');
+                    }
+                }
+            }
+            
+            updateEnemyAI(enemy) {
+                const playerDist = Math.sqrt(
+                    Math.pow(enemy.x - this.player.x, 2) + 
+                    Math.pow(enemy.y - this.player.y, 2)
+                );
+                
+                // Check if player is in sight
+                if (playerDist < 150 && Math.random() > 0.3) {
+                    enemy.aiState = 'fighting';
+                    enemy.target = { x: this.player.x, y: this.player.y };
+                    
+                    // Shoot at player
+                    if (Date.now() - enemy.lastShot > this.weapons[enemy.weapon].fireRate) {
+                        this.enemyShoot(enemy);
+                        enemy.lastShot = Date.now();
+                    }
+                } else {
+                    // Move towards safe zone
+                    const stormDist = Math.sqrt(
+                        Math.pow(enemy.x - this.storm.centerX, 2) + 
+                        Math.pow(enemy.y - this.storm.centerY, 2)
+                    );
+                    
+                    if (stormDist > this.storm.targetRadius * 0.8) {
+                        enemy.target = { x: this.storm.centerX, y: this.storm.centerY };
+                        enemy.aiState = 'moving';
+                    } else {
+                        // Random movement
+                        if (Math.random() > 0.98) {
+                            enemy.angle = Math.random() * Math.PI * 2;
+                        }
+                        enemy.target = {
+                            x: enemy.x + Math.cos(enemy.angle) * 50,
+                            y: enemy.y + Math.sin(enemy.angle) * 50
+                        };
+                    }
+                }
+                
+                // Move towards target
+                if (enemy.target) {
+                    const dx = enemy.target.x - enemy.x;
+                    const dy = enemy.target.y - enemy.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist > 5) {
+                        enemy.x += (dx / dist) * enemy.speed;
+                        enemy.y += (dy / dist) * enemy.speed;
+                    }
+                }
+                
+                // Boundary check
+                enemy.x = Math.max(enemy.size, Math.min(this.worldWidth - enemy.size, enemy.x));
+                enemy.y = Math.max(enemy.size, Math.min(this.worldHeight - enemy.size, enemy.y));
+            }
+            
+            enemyShoot(enemy) {
+                const angle = Math.atan2(this.player.y - enemy.y, this.player.x - enemy.x);
+                
+                // Get enemy weapon damage (simplified for AI)
+                let damage = 25;
+                let emoji = '🔫';
+                
+                if (enemy.weapon === 'rifle') {
+                    damage = 30;
+                    emoji = '🔥';
+                } else if (enemy.weapon === 'shotgun') {
+                    damage = 60;
+                    emoji = '💥';
+                } else if (enemy.weapon === 'sniper') {
+                    damage = 85;
+                    emoji = '🎯';
+                }
+                
+                this.bullets.push({
+                    x: enemy.x,
+                    y: enemy.y,
+                    vx: Math.cos(angle) * 8,
+                    vy: Math.sin(angle) * 8,
+                    damage: damage,
+                    owner: 'enemy',
+                    life: 100
+                });
+                this.createParticle(enemy.x, enemy.y, emoji, '#f39c12');
+            }
+            
+            updateBullets() {
+                for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    const bullet = this.bullets[i];
+                    
+                    bullet.x += bullet.vx;
+                    bullet.y += bullet.vy;
+                    bullet.life--;
+                    
+                    // Remove bullets that are out of bounds or expired
+                    if (bullet.x < 0 || bullet.x > this.worldWidth || 
+                        bullet.y < 0 || bullet.y > this.worldHeight || 
+                        bullet.life <= 0) {
+                        this.bullets.splice(i, 1);
+                        continue;
+                    }
+                    
+                    // Check building collisions
+                    for (const building of this.buildings) {
+                        if (building.type === 'wall' || building.type === 'building') {
+                            if (bullet.x > building.x && bullet.x < building.x + building.width &&
+                                bullet.y > building.y && bullet.y < building.y + building.height) {
+                                
+                                // Handle explosive bullets
+                                if (bullet.explosive) {
+                                    this.createExplosion(bullet.x, bullet.y, bullet.explosionRadius || 30, bullet.damage * 0.5);
+                                }
+                                
+                                this.bullets.splice(i, 1);
+                                this.createParticle(bullet.x, bullet.y, '💨', '#95a5a6');
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            updateStorm() {
+                const now = Date.now();
+                
+                // Storm shrinking
+                if (this.storm.isMoving) {
+                    if (this.storm.currentRadius > this.storm.targetRadius) {
+                        this.storm.currentRadius -= this.storm.shrinkSpeed;
+                    } else {
+                        this.storm.isMoving = false;
+                        this.storm.timeUntilMove = 90000; // 1.5 minutes between phases
+                        this.stormPhase++;
+                        this.storm.targetRadius *= 0.7; // Next zone is 70% of current
+                        this.storm.damage += 0.5;
+                    }
+                } else {
+                    this.storm.timeUntilMove -= 16; // Assuming 60fps
+                    if (this.storm.timeUntilMove <= 0) {
+                        this.storm.isMoving = true;
+                    }
+                }
+            }
+            
+            updateParticles() {
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const particle = this.particles[i];
+                    particle.life--;
+                    particle.y -= 1;
+                    particle.opacity *= 0.95;
+                    
+                    if (particle.life <= 0 || particle.opacity < 0.1) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+            }
+            
+            updateCamera() {
+                // Center camera on player
+                this.camera.x = this.player.x - this.viewWidth / 2;
+                this.camera.y = this.player.y - this.viewHeight / 2;
+                
+                // Keep camera within world bounds
+                this.camera.x = Math.max(0, Math.min(this.worldWidth - this.viewWidth, this.camera.x));
+                this.camera.y = Math.max(0, Math.min(this.worldHeight - this.viewHeight, this.camera.y));
+            }
+            
+            checkCollisions() {
+                // Player vs enemies
+                for (const enemy of this.enemies) {
+                    const dist = Math.sqrt(
+                        Math.pow(this.player.x - enemy.x, 2) + 
+                        Math.pow(this.player.y - enemy.y, 2)
+                    );
+                    if (dist < this.player.size + enemy.size) {
+                        // Melee damage
+                        this.takeDamage(2);
+                    }
+                }
+                
+                // Bullets vs targets
+                for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    const bullet = this.bullets[i];
+                    
+                    if (bullet.owner === 'player') {
+                        // Check enemy hits
+                        for (let j = this.enemies.length - 1; j >= 0; j--) {
+                            const enemy = this.enemies[j];
+                            const dist = Math.sqrt(
+                                Math.pow(bullet.x - enemy.x, 2) + 
+                                Math.pow(bullet.y - enemy.y, 2)
+                            );
+                            
+                            if (dist < enemy.size) {
+                                // Hit enemy
+                                if (enemy.shield > 0) {
+                                    enemy.shield -= bullet.damage;
+                                    if (enemy.shield < 0) {
+                                        enemy.health += enemy.shield;
+                                        enemy.shield = 0;
+                                    }
+                                } else {
+                                    enemy.health -= bullet.damage;
+                                }
+                                
+                                this.createParticle(enemy.x, enemy.y, '💥', '#e74c3c');
+                                this.bullets.splice(i, 1);
+                                
+                                if (enemy.health <= 0) {
+                                    this.enemies.splice(j, 1);
+                                    this.player.kills++;
+                                    this.playersAlive--;
+                                    this.createParticle(enemy.x, enemy.y, '☠️', '#e74c3c');
+                                    
+                                    // Drop weapon from enemy
+                                    if (Math.random() > 0.7) {
+                                        this.dropRandomWeapon(enemy.x, enemy.y);
+                                    }
+                                }
+                                
+                                // Handle explosive bullets
+                                if (bullet.explosive) {
+                                    this.createExplosion(bullet.x, bullet.y, bullet.explosionRadius || 30, bullet.damage * 0.5);
+                                }
+                                
+                                break;
+                            }
+                        }
+                    } else if (bullet.owner === 'enemy') {
+                        // Check player hits
+                        const dist = Math.sqrt(
+                            Math.pow(bullet.x - this.player.x, 2) + 
+                            Math.pow(bullet.y - this.player.y, 2)
+                        );
+                        
+                        if (dist < this.player.size) {
+                            this.takeDamage(bullet.damage);
+                            this.createParticle(this.player.x, this.player.y, '💥', '#e74c3c');
+                            this.bullets.splice(i, 1);
+                        }
+                    }
+                }
+                
+                // Player vs loot
+                for (let i = this.loot.length - 1; i >= 0; i--) {
+                    const item = this.loot[i];
+                    const dist = Math.sqrt(
+                        Math.pow(this.player.x - item.x, 2) + 
+                        Math.pow(this.player.y - item.y, 2)
+                    );
+                    
+                    if (dist < 25) {
+                        this.pickupItem(item);
+                        this.loot.splice(i, 1);
+                    }
+                }
+            }
+            
+            shoot() {
+                const currentWeapon = this.getCurrentWeapon();
+                if (!currentWeapon) return;
+                if (Date.now() - this.player.lastShot < currentWeapon.fireRate) return;
+                
+                // Check ammo
+                const slot = this.inventory[this.player.selectedSlot];
+                if (slot.weapon && slot.ammo <= 0) return;
+                
+                const angle = this.player.angle;
+                const speed = 10;
+                
+                // Special effects for legendary weapons
+                if (currentWeapon.explosive) {
+                    this.createExplosiveBullet(angle, speed, currentWeapon);
+                } else if (currentWeapon.rapidFire) {
+                    this.createRapidFireBullets(angle, speed, currentWeapon);
+                } else {
+                    this.bullets.push({
+                        x: this.player.x,
+                        y: this.player.y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        damage: currentWeapon.damage,
+                        owner: 'player',
+                        life: currentWeapon.range / speed,
+                        explosive: currentWeapon.explosive || false
+                    });
+                }
+                
+                // Consume ammo
+                if (slot.weapon && slot.ammo > 0) {
+                    slot.ammo--;
+                }
+                
+                this.createParticle(this.player.x, this.player.y, currentWeapon.emoji, currentWeapon.color);
+                this.player.lastShot = Date.now();
+            }
+            
+            createExplosiveBullet(angle, speed, weapon) {
+                this.bullets.push({
+                    x: this.player.x,
+                    y: this.player.y,
+                    vx: Math.cos(angle) * speed * 0.7,
+                    vy: Math.sin(angle) * speed * 0.7,
+                    damage: weapon.damage,
+                    owner: 'player',
+                    life: weapon.range / speed,
+                    explosive: true,
+                    explosionRadius: 50
+                });
+            }
+            
+            createRapidFireBullets(angle, speed, weapon) {
+                for (let i = 0; i < 3; i++) {
+                    const spread = (Math.random() - 0.5) * 0.3;
+                    this.bullets.push({
+                        x: this.player.x,
+                        y: this.player.y,
+                        vx: Math.cos(angle + spread) * speed,
+                        vy: Math.sin(angle + spread) * speed,
+                        damage: weapon.damage,
+                        owner: 'player',
+                        life: weapon.range / speed
+                    });
+                }
+            }
+            
+            getCurrentWeapon() {
+                const slot = this.inventory[this.player.selectedSlot];
+                return slot.weapon;
+            }
+            
+            placeBuildingAtMouse() {
+                if (this.player.materials < 10) return;
+                
+                const worldX = this.camera.x + this.mouse.x;
+                const worldY = this.camera.y + this.mouse.y;
+                
+                // Check if position is valid
+                let canBuild = true;
+                for (const building of this.buildings) {
+                    if (worldX > building.x - 20 && worldX < building.x + building.width + 20 &&
+                        worldY > building.y - 20 && worldY < building.y + building.height + 20) {
+                        canBuild = false;
+                        break;
+                    }
+                }
+                
+                if (canBuild) {
+                    this.buildings.push({
+                        x: worldX - 15,
+                        y: worldY - 15,
+                        width: 30,
+                        height: 30,
+                        type: 'wall',
+                        color: '#8b4513'
+                    });
+                    
+                    this.player.materials -= 10;
+                    this.createParticle(worldX, worldY, '🧱', '#8b4513');
+                }
+            }
+            
+            takeDamage(amount) {
+                if (this.player.shield > 0) {
+                    this.player.shield -= amount;
+                    if (this.player.shield < 0) {
+                        this.player.health += this.player.shield;
+                        this.player.shield = 0;
+                    }
+                } else {
+                    this.player.health -= amount;
+                }
+                
+                if (this.player.health <= 0) {
+                    this.endGame(false);
+                }
+            }
+            
+            pickupItem(item) {
+                switch (item.type) {
+                    case 'weapon':
+                        this.pickupWeapon(item);
+                        break;
+                    case 'healthPack':
+                        this.player.health = Math.min(100, this.player.health + item.value);
+                        break;
+                    case 'bigHealthPack':
+                        this.player.health = Math.min(100, this.player.health + item.value);
+                        break;
+                    case 'shield':
+                        this.player.shield = Math.min(100, this.player.shield + item.value);
+                        break;
+                    case 'bigShield':
+                        this.player.shield = Math.min(100, this.player.shield + item.value);
+                        break;
+                    case 'chugJug':
+                        this.player.health = 100;
+                        this.player.shield = 100;
+                        break;
+                    case 'materials':
+                        this.player.materials += item.value;
+                        break;
+                    case 'ammo_light':
+                    case 'ammo_heavy':
+                    case 'ammo_shells':
+                        this.addAmmoToInventory(item.type, item.value);
+                        break;
+                    default:
+                        break;
+                }
+                this.createParticle(item.x, item.y, '✨', item.color || '#f1c40f');
+            }
+            
+            pickupWeapon(item) {
+                // Find empty slot or replace current weapon
+                let targetSlot = this.player.selectedSlot;
+                
+                // If current slot is empty, use it
+                if (!this.inventory[targetSlot].weapon) {
+                    this.inventory[targetSlot] = {
+                        weapon: item.weapon,
+                        ammo: item.weapon.ammo
+                    };
+                } else {
+                    // Drop current weapon
+                    const currentWeapon = this.inventory[targetSlot];
+                    if (currentWeapon.weapon) {
+                        this.loot.push({
+                            x: this.player.x + (Math.random() - 0.5) * 30,
+                            y: this.player.y + (Math.random() - 0.5) * 30,
+                            type: 'weapon',
+                            weapon: currentWeapon.weapon,
+                            emoji: currentWeapon.weapon.emoji,
+                            rarity: currentWeapon.weapon.rarity,
+                            color: currentWeapon.weapon.color,
+                            glowEffect: currentWeapon.weapon.rarity === 'legendary' || currentWeapon.weapon.rarity === 'epic'
+                        });
+                    }
+                    
+                    // Equip new weapon
+                    this.inventory[targetSlot] = {
+                        weapon: item.weapon,
+                        ammo: item.weapon.ammo
+                    };
+                }
+                
+                this.updateInventoryUI();
+            }
+            
+            addAmmoToInventory(ammoType, amount) {
+                // Add ammo to compatible weapons
+                for (let slot of this.inventory) {
+                    if (slot.weapon) {
+                        const weapon = slot.weapon;
+                        let compatible = false;
+                        
+                        if (ammoType === 'ammo_light' && (weapon.name.includes('Rifle') || weapon.name.includes('Pistol'))) {
+                            compatible = true;
+                        } else if (ammoType === 'ammo_heavy' && weapon.name.includes('Sniper')) {
+                            compatible = true;
+                        } else if (ammoType === 'ammo_shells' && weapon.name.includes('Shotgun')) {
+                            compatible = true;
+                        }
+                        
+                        if (compatible) {
+                            slot.ammo = Math.min(weapon.maxAmmo * 3, slot.ammo + amount);
+                        }
+                    }
+                }
+            }
+            
+            createParticle(x, y, text, color) {
+                this.particles.push({
+                    x: x,
+                    y: y,
+                    text: text,
+                    color: color,
+                    life: 60,
+                    opacity: 1
+                });
+            }
+            
+            createExplosion(x, y, radius, damage) {
+                // Visual effect
+                for (let i = 0; i < 8; i++) {
+                    this.createParticle(
+                        x + (Math.random() - 0.5) * radius,
+                        y + (Math.random() - 0.5) * radius,
+                        '💥',
+                        '#f39c12'
+                    );
+                }
+                
+                // Damage enemies in radius
+                for (let enemy of this.enemies) {
+                    const dist = Math.sqrt(
+                        Math.pow(enemy.x - x, 2) + 
+                        Math.pow(enemy.y - y, 2)
+                    );
+                    
+                    if (dist < radius) {
+                        const explosionDamage = damage * (1 - dist / radius);
+                        if (enemy.shield > 0) {
+                            enemy.shield -= explosionDamage;
+                            if (enemy.shield < 0) {
+                                enemy.health += enemy.shield;
+                                enemy.shield = 0;
+                            }
+                        } else {
+                            enemy.health -= explosionDamage;
+                        }
+                    }
+                }
+                
+                // Damage player if in radius
+                const playerDist = Math.sqrt(
+                    Math.pow(this.player.x - x, 2) + 
+                    Math.pow(this.player.y - y, 2)
+                );
+                
+                if (playerDist < radius) {
+                    const explosionDamage = damage * (1 - playerDist / radius);
+                    this.takeDamage(explosionDamage);
+                }
+            }
+            
+            dropRandomWeapon(x, y) {
+                const weaponKeys = Object.keys(this.weaponTemplates);
+                const weaponKey = weaponKeys[Math.floor(Math.random() * weaponKeys.length)];
+                const weaponTemplate = this.weaponTemplates[weaponKey];
+                
+                this.loot.push({
+                    x: x + (Math.random() - 0.5) * 20,
+                    y: y + (Math.random() - 0.5) * 20,
+                    type: 'weapon',
+                    weaponType: weaponKey,
+                    weapon: {...weaponTemplate},
+                    emoji: weaponTemplate.emoji,
+                    rarity: weaponTemplate.rarity,
+                    color: weaponTemplate.color,
+                    glowEffect: weaponTemplate.rarity === 'legendary' || weaponTemplate.rarity === 'epic'
+                });
+            }
+            
+            selectSlot(slot) {
+                this.player.selectedSlot = slot;
+                document.querySelectorAll('.inventory-slot').forEach((el, i) => {
+                    el.classList.toggle('selected', i === slot);
+                });
+                this.updateInventoryUI();
+            }
+            
+            updateInventoryUI() {
+                const slots = document.querySelectorAll('.inventory-slot');
+                
+                for (let i = 0; i < this.inventory.length; i++) {
+                    const slot = this.inventory[i];
+                    const slotElement = slots[i];
+                    
+                    if (i === 4) { // Building slot
+                        slotElement.innerHTML = `
+                            <span>🧱</span>
+                            <div class="item-count">${this.player.materials}</div>
+                        `;
+                        continue;
+                    }
+                    
+                    if (slot.weapon) {
+                        slotElement.innerHTML = `
+                            <span style="color: ${slot.weapon.color}">${slot.weapon.emoji}</span>
+                            <div class="item-count">${slot.ammo}</div>
+                        `;
+                        slotElement.style.borderColor = slot.weapon.color;
+                        
+                        if (slot.weapon.rarity === 'legendary') {
+                            slotElement.style.boxShadow = `0 0 15px ${slot.weapon.color}`;
+                        } else if (slot.weapon.rarity === 'epic') {
+                            slotElement.style.boxShadow = `0 0 10px ${slot.weapon.color}`;
+                        } else {
+                            slotElement.style.boxShadow = 'none';
+                        }
+                    } else {
+                        slotElement.innerHTML = '<span>-</span><div class="item-count">0</div>';
+                        slotElement.style.borderColor = '#fff';
+                        slotElement.style.boxShadow = 'none';
+                    }
+                }
+            }
+            
+            toggleBuildMode() {
+                this.player.isBuilding = !this.player.isBuilding;
+                document.getElementById('buildingIndicator').style.display = 
+                    this.player.isBuilding ? 'block' : 'none';
+            }
+            
+            interact() {
+                // Interaction logic for nearby items
+                const nearbyLoot = this.loot.filter(item => {
+                    const dist = Math.sqrt(
+                        Math.pow(this.player.x - item.x, 2) + 
+                        Math.pow(this.player.y - item.y, 2)
+                    );
+                    return dist < 30;
+                });
+                
+                if (nearbyLoot.length > 0) {
+                    const item = nearbyLoot[0];
+                    this.pickupItem(item);
+                    const index = this.loot.indexOf(item);
+                    if (index > -1) this.loot.splice(index, 1);
+                }
+            }
+            
+            render() {
+                // Clear canvas with game background
+                this.ctx.fillStyle = '#3d4454';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Add a grid pattern for better visibility
+                this.ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+                this.ctx.lineWidth = 1;
+                const gridSize = 50;
+                
+                this.ctx.save();
+                this.ctx.translate(-this.camera.x, -this.camera.y);
+                
+                // Draw grid
+                for (let x = 0; x < this.worldWidth; x += gridSize) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, 0);
+                    this.ctx.lineTo(x, this.worldHeight);
+                    this.ctx.stroke();
+                }
+                for (let y = 0; y < this.worldHeight; y += gridSize) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, y);
+                    this.ctx.lineTo(this.worldWidth, y);
+                    this.ctx.stroke();
+                }
+                
+                // Draw storm
+                this.drawStorm();
+                
+                // Draw buildings
+                for (const building of this.buildings) {
+                    this.ctx.fillStyle = building.color;
+                    this.ctx.fillRect(building.x, building.y, building.width, building.height);
+                    
+                    if (building.type === 'building') {
+                        this.ctx.strokeStyle = '#2c3e50';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.strokeRect(building.x, building.y, building.width, building.height);
+                    }
+                }
+                
+                // Draw loot
+                for (const item of this.loot) {
+                    // Glow effect for high-tier items
+                    if (item.glowEffect) {
+                        const time = Date.now() * 0.003;
+                        const glowIntensity = 0.3 + 0.2 * Math.sin(time);
+                        
+                        this.ctx.shadowColor = item.color;
+                        this.ctx.shadowBlur = 15 * glowIntensity;
+                        this.ctx.fillStyle = item.color;
+                        this.ctx.beginPath();
+                        this.ctx.arc(item.x, item.y, 8 + 2 * glowIntensity, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        this.ctx.shadowBlur = 0;
+                    } else {
+                        this.ctx.fillStyle = item.color || '#f1c40f';
+                        this.ctx.fillRect(item.x - 3, item.y - 3, 6, 6);
+                    }
+                    
+                    // Draw item emoji
+                    this.ctx.fillStyle = 'white';
+                    this.ctx.font = '12px Arial';
+                    this.ctx.fillText(item.emoji, item.x - 6, item.y + 4);
+                    
+                    // Draw rarity indicator for weapons
+                    if (item.type === 'weapon') {
+                        this.ctx.strokeStyle = item.color;
+                        this.ctx.lineWidth = 2;
+                        this.ctx.strokeRect(item.x - 8, item.y - 8, 16, 16);
+                    }
+                }
+                
+                // Draw bullets
+                for (const bullet of this.bullets) {
+                    this.ctx.fillStyle = bullet.owner === 'player' ? '#f39c12' : '#e74c3c';
+                    this.ctx.fillRect(bullet.x - 2, bullet.y - 2, 4, 4);
+                }
+                
+                // Draw enemies
+                for (const enemy of this.enemies) {
+                    // Enemy body
+                    this.ctx.fillStyle = enemy.health > 50 ? '#e74c3c' : '#c0392b';
+                    this.ctx.beginPath();
+                    this.ctx.arc(enemy.x, enemy.y, enemy.size, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    
+                    // Enemy health bar
+                    if (enemy.health < 100) {
+                        this.ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                        this.ctx.fillRect(enemy.x - 15, enemy.y - 20, 30, 4);
+                        this.ctx.fillStyle = '#27ae60';
+                        this.ctx.fillRect(enemy.x - 15, enemy.y - 20, (enemy.health / 100) * 30, 4);
+                    }
+                }
+                
+                // Draw player (make it very visible)
+                this.ctx.fillStyle = '#3498db';
+                this.ctx.beginPath();
+                this.ctx.arc(this.player.x, this.player.y, this.player.size, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Player outline for visibility
+                this.ctx.strokeStyle = '#fff';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.arc(this.player.x, this.player.y, this.player.size, 0, Math.PI * 2);
+                this.ctx.stroke();
+                
+                // Player direction indicator
+                this.ctx.strokeStyle = '#fff';
+                this.ctx.lineWidth = 3;
+                this.ctx.beginPath();
+                this.ctx.moveTo(this.player.x, this.player.y);
+                this.ctx.lineTo(
+                    this.player.x + Math.cos(this.player.angle) * 20,
+                    this.player.y + Math.sin(this.player.angle) * 20
+                );
+                this.ctx.stroke();
+                
+                // Draw player name
+                this.ctx.fillStyle = '#fff';
+                this.ctx.font = 'bold 12px Arial';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('YOU', this.player.x, this.player.y - this.player.size - 5);
+                
+                // Draw particles
+                for (const particle of this.particles) {
+                    this.ctx.globalAlpha = particle.opacity;
+                    this.ctx.fillStyle = particle.color;
+                    this.ctx.font = '16px Arial';
+                    this.ctx.fillText(particle.text, particle.x - 8, particle.y);
+                }
+                this.ctx.globalAlpha = 1;
+                
+                this.ctx.restore();
+                
+                // Draw minimap
+                this.drawMinimap();
+            }
+            
+            drawStorm() {
+                // Draw storm circle
+                this.ctx.strokeStyle = '#9b59b6';
+                this.ctx.lineWidth = 4;
+                this.ctx.setLineDash([10, 5]);
+                this.ctx.beginPath();
+                this.ctx.arc(this.storm.centerX, this.storm.centerY, this.storm.currentRadius, 0, Math.PI * 2);
+                this.ctx.stroke();
+                this.ctx.setLineDash([]);
+                
+                // Target zone
+                if (this.storm.currentRadius !== this.storm.targetRadius) {
+                    this.ctx.strokeStyle = '#8e44ad';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.setLineDash([5, 3]);
+                    this.ctx.beginPath();
+                    this.ctx.arc(this.storm.centerX, this.storm.centerY, this.storm.targetRadius, 0, Math.PI * 2);
+                    this.ctx.stroke();
+                    this.ctx.setLineDash([]);
+                }
+            }
+            
+            drawMinimap() {
+                const scale = 150 / this.worldWidth;
+                
+                // Clear minimap
+                this.minimapCtx.fillStyle = '#2c3e50';
+                this.minimapCtx.fillRect(0, 0, 150, 150);
+                
+                // Draw storm on minimap
+                this.minimapCtx.strokeStyle = '#9b59b6';
+                this.minimapCtx.lineWidth = 2;
+                this.minimapCtx.beginPath();
+                this.minimapCtx.arc(
+                    this.storm.centerX * scale,
+                    this.storm.centerY * scale,
+                    this.storm.currentRadius * scale,
+                    0, Math.PI * 2
+                );
+                this.minimapCtx.stroke();
+                
+                // Draw player on minimap
+                this.minimapCtx.fillStyle = '#3498db';
+                this.minimapCtx.beginPath();
+                this.minimapCtx.arc(
+                    this.player.x * scale,
+                    this.player.y * scale,
+                    3, 0, Math.PI * 2
+                );
+                this.minimapCtx.fill();
+                
+                // Draw enemies on minimap
+                this.minimapCtx.fillStyle = '#e74c3c';
+                for (const enemy of this.enemies) {
+                    this.minimapCtx.beginPath();
+                    this.minimapCtx.arc(
+                        enemy.x * scale,
+                        enemy.y * scale,
+                        1, 0, Math.PI * 2
+                    );
+                    this.minimapCtx.fill();
+                }
+            }
+            
+            updateUI() {
+                // Update HUD
+                document.getElementById('kills').textContent = this.player.kills;
+                document.getElementById('materials').textContent = this.player.materials;
+                document.getElementById('zone').textContent = this.stormPhase + 1;
+                document.getElementById('playersAlive').textContent = this.playersAlive;
+                
+                // Update health/shield bars
+                document.getElementById('healthFill').style.width = this.player.health + '%';
+                document.getElementById('shieldFill').style.width = this.player.shield + '%';
+                
+                // Update building materials
+                document.getElementById('buildingMats').textContent = this.player.materials;
+                
+                // Update storm timer
+                const timeRemaining = Math.max(0, Math.floor(this.storm.timeUntilMove / 1000));
+                const minutes = Math.floor(timeRemaining / 60);
+                const seconds = timeRemaining % 60;
+                document.getElementById('nextZone').textContent = 
+                    `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                
+                // Update survival time
+                const survivalTime = Math.floor((Date.now() - this.gameStartTime) / 1000);
+                const survivalMinutes = Math.floor(survivalTime / 60);
+                const survivalSeconds = survivalTime % 60;
+                document.getElementById('stormTimer').textContent = 
+                    `${survivalMinutes}:${survivalSeconds.toString().padStart(2, '0')}`;
+            }
+            
+            endGame(victory) {
+                this.gameState = 'gameOver';
+                
+                const gameOverScreen = document.getElementById('gameOverScreen');
+                const gameOverTitle = document.getElementById('gameOverTitle');
+                
+                if (victory) {
+                    gameOverTitle.textContent = '👑 Victory Royale!';
+                    gameOverScreen.classList.add('victory');
+                } else {
+                    gameOverTitle.textContent = '💀 Defeated';
+                    gameOverScreen.classList.add('defeat');
+                }
+                
+                // Update final stats
+                document.getElementById('finalKills').textContent = this.player.kills;
+                document.getElementById('finalPlacement').textContent = '#' + this.playersAlive;
+                
+                const survivalTime = Math.floor((Date.now() - this.gameStartTime) / 1000);
+                const minutes = Math.floor(survivalTime / 60);
+                const seconds = survivalTime % 60;
+                document.getElementById('survivalTime').textContent = 
+                    `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                
+                document.getElementById('expGained').textContent = 
+                    '+' + (this.player.kills * 50 + (victory ? 500 : 100));
+                
+                gameOverScreen.style.display = 'block';
+            }
+        }
+        
+        function restartGame() {
+            location.reload();
+        }
+        
+        // Wait for DOM to be fully loaded before initializing
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                const game = new BattleRoyaleGame();
+                // Make game available globally for debugging
+                window.game = game;
+            } catch (error) {
+                console.error('Error initializing game:', error);
+                alert('Error starting game: ' + error.message);
+            }
+        });
+    </script>
+</body>
+</html>
